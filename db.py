@@ -462,3 +462,12 @@ def check_reset_code(email, code):
             return True
         c.execute(update(resets).where(resets.c.email == email).values(tries=r["tries"] + 1))
     return False
+
+
+# ---------- leaderboard ----------
+def leaderboard(track, grade, limit=10):
+    q = (select(users.c.id, users.c.name, progress.c.xp).join(progress, progress.c.user_id == users.c.id)
+         .where(users.c.role == "student", users.c.track == track, users.c.grade == grade, progress.c.xp > 0)
+         .order_by(progress.c.xp.desc(), users.c.id).limit(limit))
+    with engine().connect() as c:
+        return [dict(r) for r in c.execute(q).mappings()]

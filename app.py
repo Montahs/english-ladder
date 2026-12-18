@@ -174,6 +174,8 @@ footer {{visibility:hidden}}
 .miniflag svg {{height:34px; width:auto; border-radius:4px; box-shadow:0 1px 5px #0003; margin-bottom:6px}}
 .trackchip {{display:inline-flex; align-items:center; gap:10px; background:#fbf5f7; border:1.5px solid #ecdde3; border-radius:999px; padding:6px 16px; font-weight:700}}
 .trackchip svg {{height:20px; width:auto; border-radius:3px}}
+.lb {{display:flex; align-items:center; gap:12px; padding:8px 14px; border-radius:12px; margin-bottom:6px; background:#fbf5f7}}
+.lb.me {{background:{M}; color:#fff}} .lb .r {{width:30px; font-weight:800; text-align:center}} .lb .x {{margin-inline-start:auto; font-weight:700}}
 .price {{display:inline-block; background:{M}; color:#fff; border-radius:999px; padding:1px 10px; font-size:14px; font-weight:700}}
 @media (max-width:700px) {{.feat {{grid-template-columns:1fr}} .feat div {{justify-content:flex-start}}}}
 </style>
@@ -832,6 +834,26 @@ def page_dash():
     st.header(T("pr_h"))
     st.write(T("pr_p"))
     render_progress()
+    if u.get("track"):
+        render_leaderboard(u)
+
+
+def render_leaderboard(u):
+    with st.container(border=True):
+        st.subheader(f":material/leaderboard: {T('lb_h')}")
+        st.caption(F("lb_p", g=track_label(u)))
+        rows = db.leaderboard(u["track"], u["grade"])
+        if not rows:
+            st.info(T("lb_none"), icon=":material/emoji_events:")
+            return
+        medals = ["🥇", "🥈", "🥉"]
+        html = ""
+        for i, r in enumerate(rows):
+            me = r["id"] == u["id"]
+            name = T("lb_you") if me else esc(r["name"].split()[0])
+            html += (f"<div class='lb {'me' if me else ''}'><span class='r'>{medals[i] if i < 3 else num(i + 1)}</span>"
+                     f"<b>{name}</b><span class='x'>{F('lb_pts', x=num(r['xp']))}</span></div>")
+        st.markdown(html, unsafe_allow_html=True)
 
 
 def page_mine():
