@@ -537,7 +537,7 @@ def page_home():
             st.markdown(f"<p class='hnote'>🛡️ {T('hero_note')}</p>", unsafe_allow_html=True)
         with b:
             opts = "".join(f"<span class='{'ok' if o == 'goes' else ''}'>{o}</span>" for o in ["go", "goes", "going", "gone"])
-            st.markdown(f"<div class='hcard' style=\"{photo}\"><div class='flags'>{flag_svg('qa')}{flag_svg('ps')}</div>"
+            st.markdown(f"<div class='hcard' style=\"{photo}\">"
                         + ("" if p else "<div class='big'>A B C</div>")
                         + f"<div class='mock'><span class='xp'>{T('mock_xp')}</span><small>{T('mock_t')}</small>"
                         f"<div class='q'>{T('mock_q')}</div><div class='opts'>{opts}</div></div></div>", unsafe_allow_html=True)
