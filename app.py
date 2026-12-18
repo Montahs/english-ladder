@@ -14,7 +14,7 @@ import mailer
 import payments
 from content import (D, SEED, SENTENCES, GAME_PRICE, HOUR_PRICE, PLAN_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
 
-st.set_page_config(page_title="سُلّم الإنجليزية | English Ladder", page_icon="📘", layout="wide")
+st.set_page_config(page_title="سُلّم الإنجليزية | منهج الإنجليزي قطر وفلسطين · English Ladder", page_icon="📘", layout="wide")
 
 ASSETS = Path(__file__).parent / "assets"
 M = "#6B0F2A"
