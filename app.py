@@ -148,11 +148,11 @@ footer {{visibility:hidden}}
 .st-key-hero button[kind="primary"] p, .st-key-hero button[data-testid="stBaseButton-primary"] p {{color:{M} !important; font-size:19px !important}}
 .st-key-hero button[kind="secondary"], .st-key-hero button[data-testid="stBaseButton-secondary"] {{background:transparent !important; border:2px solid #ffffff66 !important; min-height:56px; border-radius:14px !important}}
 .st-key-hero button[kind="secondary"] p, .st-key-hero button[data-testid="stBaseButton-secondary"] p {{color:#fff !important; font-size:17px !important}}
-.hcard {{position:relative; border-radius:24px; min-height:420px; background:linear-gradient(160deg,#b0345c,#6B0F2A); background-size:cover; background-position:center; box-shadow:0 30px 60px #0007; overflow:hidden}}
+.hcard {{position:relative; border-radius:24px; min-height:420px; background:linear-gradient(160deg,#fbf3f5,#f1dde4); background-size:cover; background-position:center; box-shadow:0 20px 50px #0004; overflow:hidden; display:flex; align-items:center; justify-content:center}}
 .hcard .flags {{position:absolute; top:22px; inset-inline-end:22px; display:flex; gap:10px}}
 .hcard .flags svg {{height:30px; width:auto; border-radius:4px; box-shadow:0 2px 8px #0005}}
 .hcard .big {{position:absolute; top:70px; inset-inline-start:30px; font:800 92px/1 {FONT}; color:#ffffff22; direction:ltr}}
-.mock {{position:absolute; inset-inline-start:-6px; border:2px solid #f2a7bf; bottom:26px; width:82%; background:#fff; border-radius:20px; padding:18px 20px; box-shadow:0 18px 40px #0006; direction:ltr; text-align:left}}
+.mock {{position:relative; border:1px solid #ecdde3; width:80%; background:#fff; border-radius:20px; padding:18px 20px; box-shadow:0 10px 30px #6b0f2a1f; direction:ltr; text-align:left}}
 .mock small {{color:#8a7580; font-weight:700; display:block; margin-bottom:6px; direction:{"rtl" if rtl else "ltr"}; text-align:{"right" if rtl else "left"}}}
 .mock .q {{font:800 22px {FONT}; color:#2a0d17; margin-bottom:12px}}
 .mock .opts {{display:grid; grid-template-columns:1fr 1fr; gap:8px}}
@@ -538,7 +538,6 @@ def page_home():
         with b:
             opts = "".join(f"<span class='{'ok' if o == 'goes' else ''}'>{o}</span>" for o in ["go", "goes", "going", "gone"])
             st.markdown(f"<div class='hcard' style=\"{photo}\">"
-                        + ("" if p else "<div class='big'>A B C</div>")
                         + f"<div class='mock'><span class='xp'>{T('mock_xp')}</span><small>{T('mock_t')}</small>"
                         f"<div class='q'>{T('mock_q')}</div><div class='opts'>{opts}</div></div></div>", unsafe_allow_html=True)
     st.markdown("<div class='feat'>" + "".join(f"<div>{FEAT_SVG[i]}<span>{x}</span></div>" for i, x in enumerate(T("feat"))) + "</div>",
