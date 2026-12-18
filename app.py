@@ -8,11 +8,12 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 import db
 import mailer
 import payments
-from content import (D, SEED, GAME_PRICE, HOUR_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
+from content import (D, SEED, SENTENCES, GAME_PRICE, HOUR_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
 
 st.set_page_config(page_title="سُلّم الإنجليزية | English Ladder", page_icon="📘", layout="wide")
 
@@ -525,6 +526,7 @@ def render_game():
             it = gm["items"][gm["i"]]
             cls = "bigq long" if len(it["q"]) > 18 else "bigq"
             st.markdown(f"<p style='text-align:center;color:#6b5560;margin:0'>{T(gm['prompt'])}</p><div class='{cls}'>{esc(it['q'])}</div>", unsafe_allow_html=True)
+            speak_buttons([it["q"]], height=52)
             cols = st.columns(2)
             for k, o in enumerate(it["opts"]):
                 cols[k % 2].button(o, key=f"opt{gm['i']}_{k}", on_click=answer, args=(o,), width="stretch")
@@ -536,6 +538,37 @@ def render_game():
                 cols[k % len(cols)].button(w, key=f"w{gm['i']}_{k}_{len(gm['pool'])}", on_click=pick, args=(k,), width="stretch")
             st.button(T("undo"), icon=":material/undo:", on_click=unpick, disabled=not gm["ans"])
         st.button(T("stop"), on_click=close_game, key="stopgame")
+
+
+def speak_buttons(items, height=None):
+    """Clickable chips that read English aloud with the browser's own voice (no server, works offline)."""
+    import json as _j
+    chips = "".join(f'<button onclick=\'say({_j.dumps(t)})\'>🔊 {esc(t)}</button>' for t in items)
+    h = height or 40 + 46 * ((len(items) + 6) // 7)
+    components.html(f"""<style>body{{margin:0;font-family:'Noto Sans',system-ui,sans-serif}}
+div{{display:flex;flex-wrap:wrap;gap:8px;direction:ltr}}
+button{{border:1.5px solid #ecdde3;background:#fff;border-radius:999px;padding:7px 14px;font:700 15px 'Noto Sans',system-ui,sans-serif;color:#2a0d17;cursor:pointer}}
+button:hover{{background:#fbf5f7;border-color:{M}}}</style><div>{chips}</div>
+<script>function say(t){{const u=new SpeechSynthesisUtterance(t.replace(/_+/g,'blank'));u.lang='en-US';u.rate=.85;
+const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('en'));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u);}}</script>""",
+                      height=h)
+
+
+def render_speaking(lvl, key):
+    st.subheader(f":material/record_voice_over: {T('sp_h')}")
+    st.caption(T("sp_p"))
+    words = [en for en, _ in VOCAB[lvl]]
+    speak_buttons(words)
+    speak_buttons(SENTENCES[lvl][:3], height=110)
+    st.markdown(f"**{T('sp_rec')}**")
+    rec = st.audio_input(T("sp_rec"), key=f"rec_{key}", label_visibility="collapsed")
+    if rec is not None:
+        st.audio(rec)
+        done = ss.setdefault("spoke", set())
+        if ss.user and rec.file_id not in done:
+            done.add(rec.file_id)
+            award(5)
+    st.caption(T("sp_note"))
 
 
 def buy_game(g, c, grade, term):
@@ -666,8 +699,8 @@ def page_curriculum(c, locked=False):
         if not (ss.user and ss.user["role"] == "teacher"):
             h2.button(T("book_grade"), icon=":material/event:", type="primary", width="stretch", key=f"bk_{c}",
                       on_click=go, args=("book",), kwargs=dict(book_track=0 if c == "qa" else 1, book_grade=g))
-        kicons = [":material/menu_book:", ":material/edit_note:", ":material/replay:", ":material/sports_esports:", ":material/quiz:"]
-        k = st.segmented_control("kind", options=list(range(5)), default=cs["kind"], key=f"{c}_kind",
+        kicons = [":material/menu_book:", ":material/edit_note:", ":material/replay:", ":material/sports_esports:", ":material/quiz:", ":material/record_voice_over:"]
+        k = st.segmented_control("kind", options=list(range(6)), default=cs["kind"], key=f"{c}_kind",
                                  format_func=lambda i: f"{kicons[i]} {T('kinds')[i]}", label_visibility="collapsed")
         if k is not None:
             cs["kind"] = k
@@ -691,6 +724,8 @@ def page_curriculum(c, locked=False):
                         y.caption(T("files_login"))
         elif kind == "games":
             render_games(c, g, term)
+        elif kind == "speak":
+            render_speaking(level_of(g), f"{c}{g}")
         else:
             st.caption(T("tests_note"))
             if not ss.user:
@@ -755,6 +790,8 @@ def page_general(locked=False):
                 render_game()
             else:
                 render_games("gen", lvl, 1)
+        with st.container(border=True):
+            render_speaking({1: "low", 2: "low", 3: "mid", 4: "high", 5: "high"}[lvl], f"gen{lvl}")
     st.markdown(f"<p class='motiv'>{T('gen_m')}</p>", unsafe_allow_html=True)
 
 

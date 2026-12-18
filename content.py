@@ -22,7 +22,7 @@ D = {
  "stage": "المرحلة", "grade_pick": "الصف",
  "gnames": ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"],
  "grade": "الصف {g}", "sec": ["الأول ثانوي", "الثاني ثانوي", "الثالث ثانوي"], "tawjihi": "التوجيهي", "ps11": "أول ثانوي",
- "kinds": ["ملازم", "كراسات", "مراجعة", "ألعاب تعليمية", "اختبارات"],
+ "kinds": ["ملازم", "كراسات", "مراجعة", "ألعاب تعليمية", "اختبارات", "النطق"],
  "no_files": "لم يرفع المعلم ملفات لهذا القسم بعد. سيظهر هنا كل ما يرفعه.",
  "files_login": "سجّل دخولك مجانًا لتحميل الملفات.", "download": "تحميل",
  "book_grade": "احجز حصة لهذا الصف · ١٠٠ ر.ق",
@@ -85,7 +85,7 @@ D = {
  "stage": "Stage", "grade_pick": "Grade",
  "gnames": [str(i) for i in range(1, 13)],
  "grade": "Grade {g}", "sec": ["1st Secondary", "2nd Secondary", "3rd Secondary"], "tawjihi": "Tawjihi", "ps11": "1st Secondary",
- "kinds": ["Notes", "Workbooks", "Revision", "Games", "Tests"],
+ "kinds": ["Notes", "Workbooks", "Revision", "Games", "Tests", "Pronunciation"],
  "no_files": "The teacher hasn't uploaded files here yet. Everything they upload appears here.",
  "files_login": "Log in for free to download files.", "download": "Download",
  "book_grade": "Book a lesson for this grade · QAR 100",
@@ -135,7 +135,7 @@ D = {
 }
 
 STAGES = {"qa": [[1, 2, 3, 4, 5, 6], [7, 8, 9], [10, 11, 12]], "ps": [[1, 2, 3, 4], [5, 6, 7, 8, 9, 10], [11, 12]]}
-KINDS = ["notes", "books", "review", "games", "tests"]
+KINDS = ["notes", "books", "review", "games", "tests", "speak"]
 
 VOCAB = {
  "low": [("cat", "قطة"), ("book", "كتاب"), ("red", "أحمر"), ("apple", "تفاحة"), ("school", "مدرسة"), ("sun", "شمس"), ("mother", "أم"), ("happy", "سعيد"), ("water", "ماء"), ("door", "باب"), ("big", "كبير"), ("bird", "طائر")],
@@ -191,6 +191,9 @@ D["ar"].update({
  "d_income": "الدخل (اختبارات وألعاب)", "d_n_tests": "مبيعات (اختبارات وألعاب)",
  "all_cur": "كل المسارات", "cur_gen": "محادثة",
  "start_free": "سجّل مجانًا",
+ "sp_h": "تدريب النطق", "sp_p": "اضغط على الكلمة لتسمع نطقها، ثم سجّل صوتك وأنت تقولها، واستمع إليه وقارن. كرّر حتى يتشابه النطقان.",
+ "sp_pick": "اختر كلمة أو جملة لتتدرّب عليها", "sp_rec": "سجّل صوتك", "sp_listen": "استمع", "sp_note": "التسجيل يبقى على جهازك فقط، ولا يُحفظ في الموقع.",
+ "sp_done": "أحسنت! +٥ نقاط للتدريب", "sp_slow": "ببطء",
  "lb_h": "المتصدّرون في صفّك", "lb_p": "أكثر الطلاب نقاطًا في {g}. العب كل يوم لتصعد في القائمة!", "lb_none": "كن أول من يجمع النقاط في صفّك!", "lb_you": "أنت", "lb_pts": "{x} نقطة",
  "fp_p_mail": "اكتب بريدك لنرسل إليك رمزًا من ٦ أرقام، ثم اكتب الرمز وكلمة المرور الجديدة.",
  "fp_send": "أرسل الرمز إلى بريدي", "fp_sent": "إذا كان هذا البريد مسجّلًا، فقد أرسلنا إليه رمزًا صالحًا لمدة ١٥ دقيقة. تفقّد أيضًا مجلد الرسائل غير المرغوب فيها.",
@@ -246,6 +249,9 @@ D["en"].update({
  "d_income": "Income (tests & games)", "d_n_tests": "Sales (tests & games)",
  "all_cur": "All tracks", "cur_gen": "Conversation",
  "start_free": "Sign up free",
+ "sp_h": "Pronunciation practice", "sp_p": "Tap a word to hear it, then record yourself saying it, play it back and compare. Repeat until they sound alike.",
+ "sp_pick": "Pick a word or sentence to practise", "sp_rec": "Record yourself", "sp_listen": "Listen", "sp_note": "Your recording stays on your device and isn't saved on the site.",
+ "sp_done": "Well done! +5 pts for practising", "sp_slow": "Slowly",
  "lb_h": "Top of your class", "lb_p": "Students with the most points in {g}. Play every day to climb!", "lb_none": "Be the first to earn points in your class!", "lb_you": "You", "lb_pts": "{x} pts",
  "fp_p_mail": "Enter your email and we'll send a 6-digit code, then type the code and your new password.",
  "fp_send": "Email me a code", "fp_sent": "If this email is registered, we've sent it a code valid for 15 minutes. Check your spam folder too.",
