@@ -24,7 +24,8 @@ users = Table("users", meta,
     Column("role", String(20), nullable=False, default="student"),
     Column("created_at", DateTime, default=datetime.utcnow),
     Column("track", String(10)),          # qa / ps / gen
-    Column("grade", Integer))             # grade 1-12, or level 1-5 for gen
+    Column("grade", Integer),             # grade 1-12, or level 1-5 for gen
+    Column("parent_email", String(200)))
 
 progress = Table("progress", meta,
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
@@ -100,7 +101,7 @@ resets = Table("password_resets", meta,
     Column("code_hash", String(300)), Column("expires", DateTime), Column("tries", Integer, default=0))
 
 # columns added after the first release: (table, column, SQL type)
-_NEW_COLS = [("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
+_NEW_COLS = [("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
 
 def _url():
@@ -199,7 +200,7 @@ def create_user(name, email, pw, role, track=None, grade=None):
 
 def get_user(uid):
     with engine().connect() as c:
-        r = c.execute(select(users.c.id, users.c.name, users.c.email, users.c.role, users.c.track, users.c.grade)
+        r = c.execute(select(users.c.id, users.c.name, users.c.email, users.c.role, users.c.track, users.c.grade, users.c.parent_email)
                       .where(users.c.id == uid)).mappings().first()
     return dict(r) if r else None
 
@@ -471,3 +472,25 @@ def leaderboard(track, grade, limit=10):
          .order_by(progress.c.xp.desc(), users.c.id).limit(limit))
     with engine().connect() as c:
         return [dict(r) for r in c.execute(q).mappings()]
+
+
+# ---------- parents' weekly report ----------
+def set_parent_email(uid, email):
+    with engine().begin() as c:
+        c.execute(update(users).where(users.c.id == uid).values(parent_email=(email or "").strip().lower() or None))
+    return get_user(uid)
+
+
+def weekly_summaries(since):
+    """One dict per student who has a parent email."""
+    out = []
+    with engine().connect() as c:
+        studs = c.execute(select(users.c.id, users.c.name, users.c.parent_email, users.c.track, users.c.grade)
+                          .where(users.c.role == "student", users.c.parent_email.is_not(None))).mappings().all()
+        for u in studs:
+            p = c.execute(select(progress).where(progress.c.user_id == u["id"])).mappings().first() or {}
+            days = c.execute(select(func.count()).select_from(activity).where(activity.c.user_id == u["id"], activity.c.day >= since.date())).scalar()
+            tests = [dict(r) for r in c.execute(select(purchases.c.test_name, purchases.c.score, purchases.c.total).where(
+                purchases.c.user_id == u["id"], purchases.c.created_at >= since, purchases.c.score.is_not(None))).mappings()]
+            out.append(dict(u, xp=p.get("xp", 0), games=p.get("games", 0), days=days, tests=tests))
+    return out

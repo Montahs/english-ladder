@@ -999,6 +999,17 @@ def track_form():
             ss.pop("bk_track_w", None)
             ss.flash.append(("✅", T("saved")))
             st.rerun()
+    with st.container(border=True):
+        st.subheader(f":material/family_restroom: {T('par_h')}")
+        st.caption(T("par_p"))
+        with st.form("parent"):
+            pe = st.text_input(T("par_mail"), value=u.get("parent_email") or "")
+            if st.form_submit_button(T("save"), icon=":material/save:"):
+                if pe.strip() and "@" not in pe:
+                    st.error(T("r_fill"))
+                else:
+                    ss.user = db.set_parent_email(u["id"], pe)
+                    st.success(T("saved"))
 
 
 def page_account():
