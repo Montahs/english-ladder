@@ -861,6 +861,23 @@ def page_account():
                         st.rerun()
                     else:
                         st.error(T("l_bad"))
+            with st.expander(T("fp_h"), icon=":material/key:"):
+                st.caption(T("fp_p"))
+                with st.form("forgot", clear_on_submit=True):
+                    fem = st.text_input(T("l_mail"))
+                    fpw = st.text_input(T("fp_new"), type="password")
+                    fcode = st.text_input(T("t_code"), type="password")
+                    if st.form_submit_button(T("fp_btn"), width="stretch"):
+                        if not (fem.strip() and fpw):
+                            st.error(T("r_fill"))
+                        elif len(fpw) < 8:
+                            st.error(T("r_short"))
+                        elif not teacher_code() or fcode != teacher_code():
+                            st.error(T("r_code"))
+                        elif not db.reset_password(fem, fpw):
+                            st.error(T("fp_none"))
+                        else:
+                            st.success(T("fp_ok"))
         with r.container(border=True):
             st.subheader(f":material/person_add: {T('acc_reg')}")
             role = st.segmented_control(T("role"), options=["student", "teacher"], default="student", key="reg_role",

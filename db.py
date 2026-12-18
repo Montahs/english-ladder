@@ -199,6 +199,12 @@ def login(email, pw):
     return None
 
 
+def reset_password(email, pw):
+    with engine().begin() as c:
+        r = c.execute(update(users).where(users.c.email == email.strip().lower()).values(pw_hash=hash_pw(pw)))
+    return r.rowcount > 0
+
+
 def set_track(uid, track, grade):
     with engine().begin() as c:
         c.execute(update(users).where(users.c.id == uid).values(track=track, grade=grade))

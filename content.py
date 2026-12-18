@@ -191,6 +191,8 @@ D["ar"].update({
  "d_income": "الدخل (اختبارات وألعاب)", "d_n_tests": "مبيعات (اختبارات وألعاب)",
  "all_cur": "كل المسارات", "cur_gen": "محادثة",
  "start_free": "سجّل مجانًا",
+ "fp_h": "نسيت كلمة المرور؟", "fp_p": "يعيّن المعلم كلمة مرور جديدة لأي حساب بإدخال رمز المعلمين. إذا كنت طالبًا، تواصل مع معلمك ليغيّرها لك.",
+ "fp_new": "كلمة المرور الجديدة", "fp_btn": "تغيير كلمة المرور", "fp_ok": "تم تغيير كلمة المرور. سجّل الدخول بها الآن.", "fp_none": "لا يوجد حساب بهذا البريد.",
 })
 D["en"].update({
  "pages": {"home": "Home", "qa": "Qatari curriculum", "ps": "Palestinian curriculum", "gen": "Online conversation", "book": "Book a lesson",
@@ -227,6 +229,8 @@ D["en"].update({
  "d_income": "Income (tests & games)", "d_n_tests": "Sales (tests & games)",
  "all_cur": "All tracks", "cur_gen": "Conversation",
  "start_free": "Sign up free",
+ "fp_h": "Forgot your password?", "fp_p": "A teacher can set a new password for any account using the teacher code. Students: ask your teacher to reset it.",
+ "fp_new": "New password", "fp_btn": "Change password", "fp_ok": "Password changed. Log in with it now.", "fp_none": "No account with this email.",
 })
 
 TRACKS = ["qa", "ps", "gen"]
