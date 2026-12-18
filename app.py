@@ -11,7 +11,7 @@ import streamlit as st
 
 import db
 import payments
-from content import (D, GAME_PRICE, HOUR_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
+from content import (D, SEED, GAME_PRICE, HOUR_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
 
 st.set_page_config(page_title="سُلّم الإنجليزية | English Ladder", page_icon="📘", layout="wide")
 
@@ -930,7 +930,9 @@ def track_form():
         st.subheader(f":material/school: {T('change_track')}")
         st.caption(T("change_help"))
         tr, g = track_inputs("me", u.get("track"), u.get("grade"))
-        if st.button(T("save"), type="primary", icon=":material/save:", key="save_track"):
+        a_, b_ = st.columns(2)
+        b_.button(T("pl_btn"), icon=":material/quiz:", on_click=start_placement, key="pl_start", width="stretch")
+        if a_.button(T("save"), type="primary", icon=":material/save:", key="save_track", width="stretch"):
             ss.user = db.set_track(u["id"], tr, g)
             ss.game = None
             ss.pop("gen_lvl_w", None)
@@ -996,6 +998,8 @@ def page_account():
                         else:
                             ss.prog = db.load_progress(u["id"])
                             sign_in(u)
+                            if tr == "gen":
+                                start_placement()
                             st.rerun()
         return
 
@@ -1179,11 +1183,63 @@ def page_teacher():
             y.button(T("d_del"), key=f"del{f['id']}", on_click=db.delete_material, args=(f["id"],), icon=":material/delete:")
 
 
+# ---------------- placement test ----------------
+def start_placement():
+    rows = SEED[("low", 1)]["mcq"][:3] + SEED[("low", 2)]["mcq"][:2] + SEED[("mid", 1)]["mcq"][:3] + SEED[("mid", 2)]["mcq"][:2] \
+        + SEED[("high", 1)]["mcq"][:3] + SEED[("high", 2)]["mcq"][:2]
+    ss.placement = dict(items=_mcq_items(rows), i=0, score=0, level=None)
+
+
+def pl_answer(opt):
+    pl = ss.placement
+    pl["score"] += opt == pl["items"][pl["i"]]["a"]
+    pl["i"] += 1
+    if pl["i"] >= len(pl["items"]):
+        s_ = pl["score"]
+        pl["level"] = 1 if s_ <= 4 else 2 if s_ <= 7 else 3 if s_ <= 10 else 4 if s_ <= 12 else 5
+        if ss.user["role"] == "student" and ss.user.get("track") in (None, "gen"):
+            ss.user = db.set_track(ss.user["id"], "gen", pl["level"])
+            ss.pop("gen_lvl_w", None)
+
+
+def pl_close(to=None):
+    ss.placement = None
+    if to:
+        go(to)
+
+
+def render_placement():
+    pl = ss.placement
+    n = len(pl["items"])
+    with st.container(border=True):
+        st.title(f":material/school: {T('pl_h')}")
+        if pl["level"]:
+            lv = pl["level"]
+            st.markdown(f"<div class='bigq' style='color:{M}'>{LEVELS[lv - 1]} · {T('lvls')[lv - 1]}</div>", unsafe_allow_html=True)
+            st.subheader(F("pl_done", l=f"{LEVELS[lv - 1]} · {T('lvls')[lv - 1]}"))
+            st.write(F("pl_score", s=num(pl["score"]), n=num(n)) + (" · " + T("pl_done_p") if ss.user.get("track") == "gen" else ""))
+            st.button(T("pl_go"), type="primary", icon=":material/arrow_forward:", on_click=pl_close, args=("mine",))
+            return
+        if pl["i"] == 0:
+            st.write(T("pl_p"))
+        st.progress(pl["i"] / n, text=F("q_of", a=num(pl["i"] + 1), b=num(n)))
+        it = pl["items"][pl["i"]]
+        cls = "bigq long" if len(it["q"]) > 18 else "bigq"
+        st.markdown(f"<p style='text-align:center;color:#6b5560;margin:0'>{T('choose')}</p><div class='{cls}'>{esc(it['q'])}</div>", unsafe_allow_html=True)
+        cols = st.columns(2)
+        for k, o in enumerate(it["opts"]):
+            cols[k % 2].button(o, key=f"pl{pl['i']}_{k}", on_click=pl_answer, args=(o,), width="stretch")
+        st.button(T("pl_skip"), type="tertiary", on_click=pl_close)
+
+
 ROUTES = {"home": page_home, "qa": lambda: page_curriculum("qa"), "ps": lambda: page_curriculum("ps"), "gen": page_general,
           "book": page_booking, "account": page_account, "dash": page_dash, "mine": page_mine, "live": page_live, "tdash": page_teacher}
 st.write("")
 if ss.user:
     pay_box()
-ROUTES[page]()
+if ss.user and ss.get("placement"):
+    render_placement()
+else:
+    ROUTES[page]()
 st.divider()
 st.caption(T("ft"))
