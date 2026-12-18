@@ -105,6 +105,12 @@ subs = Table("subscriptions", meta,
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
     Column("until", DateTime), Column("amount_total", Integer, default=0))
 
+reviews = Table("reviews", meta,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+    Column("name", String(120)), Column("text", Text), Column("stars", Integer, default=5),
+    Column("approved", Boolean, default=False), Column("created_at", DateTime, default=datetime.utcnow))
+
 # columns added after the first release: (table, column, SQL type)
 _NEW_COLS = [("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
@@ -519,3 +525,29 @@ def add_plan(uid, amount, days=30):
             c.execute(update(subs).where(subs.c.user_id == uid).values(until=start + timedelta(days=days), amount_total=(r["amount_total"] or 0) + amount))
         else:
             c.execute(insert(subs).values(user_id=uid, until=start + timedelta(days=days), amount_total=amount))
+
+
+# ---------- student reviews ----------
+def add_review(user_id, name, text_, stars):
+    with engine().begin() as c:
+        c.execute(insert(reviews).values(user_id=user_id, name=name, text=text_, stars=stars, approved=False, created_at=datetime.utcnow()))
+
+
+def list_reviews(approved=None, limit=None):
+    q = select(reviews).order_by(reviews.c.created_at.desc())
+    if approved is not None:
+        q = q.where(reviews.c.approved.is_(approved))
+    if limit:
+        q = q.limit(limit)
+    with engine().connect() as c:
+        return [dict(r) for r in c.execute(q).mappings()]
+
+
+def set_review(rid, approved):
+    with engine().begin() as c:
+        c.execute(update(reviews).where(reviews.c.id == rid).values(approved=approved))
+
+
+def delete_review(rid):
+    with engine().begin() as c:
+        c.execute(delete(reviews).where(reviews.c.id == rid))

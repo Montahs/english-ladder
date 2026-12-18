@@ -176,6 +176,11 @@ footer {{visibility:hidden}}
 .trackchip svg {{height:20px; width:auto; border-radius:3px}}
 .lb {{display:flex; align-items:center; gap:12px; padding:8px 14px; border-radius:12px; margin-bottom:6px; background:#fbf5f7}}
 .lb.me {{background:{M}; color:#fff}} .lb .r {{width:30px; font-weight:800; text-align:center}} .lb .x {{margin-inline-start:auto; font-weight:700}}
+.rv {{background:#fbf5f7; border-radius:18px; padding:18px 20px; height:100%}}
+.rv .s {{color:#e0a100; letter-spacing:2px}} .rv p {{margin:8px 0; font-size:16px}} .rv b {{color:{M}}}
+.wa {{position:fixed; bottom:22px; inset-inline-start:22px; z-index:1000; background:#25D366; color:#fff !important; border-radius:999px;
+     padding:12px 18px; font-weight:800; text-decoration:none !important; box-shadow:0 8px 24px #0004; display:flex; gap:8px; align-items:center}}
+.wa svg {{width:22px; height:22px}}
 .price {{display:inline-block; background:{M}; color:#fff; border-radius:999px; padding:1px 10px; font-size:14px; font-weight:700}}
 @media (max-width:700px) {{.feat {{grid-template-columns:1fr}} .feat div {{justify-content:flex-start}}}}
 </style>
@@ -694,6 +699,13 @@ def page_home():
             st.markdown(f"### {h}")
             st.write(ptxt)
             st.button(T("start"), key=f"path{i}", on_click=go, args=("account",), kwargs=dict(reg_track=TRACKS[i]), type="primary", width="stretch")
+    revs = db.list_reviews(approved=True, limit=3)
+    if revs:
+        st.markdown(f"<h2 style='text-align:center'>{T('rv_h')}</h2>", unsafe_allow_html=True)
+        cols = st.columns(len(revs))
+        for col, r in zip(cols, revs):
+            col.markdown(f"<div class='rv'><span class='s'>{'★' * (r['stars'] or 5)}</span><p>«{esc(r['text'])}»</p><b>{esc(r['name'])}</b></div>",
+                         unsafe_allow_html=True)
     st.markdown("<div class='chips' style='justify-content:center;margin-top:18px'>" + "".join(f"<span>{x}</span>" for x in T("free")) + "</div>",
                 unsafe_allow_html=True)
 
@@ -924,6 +936,14 @@ def page_dash():
     render_progress()
     if u.get("track"):
         render_leaderboard(u)
+    with st.expander(T("rv_add"), icon=":material/rate_review:"):
+        with st.form("review", clear_on_submit=True):
+            stars = st.feedback("stars", key="rv_stars_w")
+            txt = st.text_area(T("rv_text"), max_chars=300)
+            if st.form_submit_button(T("rv_send"), type="primary"):
+                if txt.strip():
+                    db.add_review(u["id"], u["name"].split()[0], txt.strip(), (stars if stars is not None else 4) + 1)
+                    st.success(T("rv_thanks"))
 
 
 def render_leaderboard(u):
@@ -1278,7 +1298,17 @@ def page_teacher():
     m[0].metric(T("d_n_tests"), num(n))
     m[1].metric(T("d_income"), money(income))
     m[2].metric(T("d_students"), num(studs))
-    tb, tl, tg, tu, tf = st.tabs([T("d_book"), T("d_live"), T("d_games"), T("d_up"), T("d_files")])
+    tb, tl, tg, tu, tf, tr = st.tabs([T("d_book"), T("d_live"), T("d_games"), T("d_up"), T("d_files"), T("d_reviews")])
+    with tr:
+        rows = db.list_reviews()
+        if not rows:
+            st.info(T("d_none"))
+        for r in rows:
+            x, y, z = st.columns([4, 1, .6], vertical_alignment="center")
+            x.markdown(f"{'★' * (r['stars'] or 5)} **{esc(r['name'])}** · {T('rv_live') if r['approved'] else T('rv_pending')}  \n{esc(r['text'])}")
+            y.button(T("rv_hide") if r["approved"] else T("rv_approve"), key=f"rva{r['id']}", on_click=db.set_review,
+                     args=(r["id"], not r["approved"]), width="stretch")
+            z.button("", key=f"rvd{r['id']}", on_click=db.delete_review, args=(r["id"],), icon=":material/delete:")
     with tb:
         rows = db.list_bookings()
         if not rows:
@@ -1390,3 +1420,20 @@ else:
     ROUTES[page]()
 st.divider()
 st.caption(T("ft"))
+
+
+def whatsapp_number():
+    try:
+        n = st.secrets.get("WHATSAPP_NUMBER")
+    except Exception:
+        n = None
+    return "".join(ch for ch in str(n or os.environ.get("WHATSAPP_NUMBER") or "") if ch.isdigit())
+
+
+if whatsapp_number():
+    from urllib.parse import quote
+    wa_svg = ('<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2'
+              '-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5'
+              'l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.2.1.7-.2 1.2z"/></svg>')
+    st.markdown(f"<a class='wa' href='https://wa.me/{whatsapp_number()}?text={quote(T('wa_msg'))}' target='_blank' rel='noopener'>{wa_svg}<span>{T('wa')}</span></a>",
+                unsafe_allow_html=True)
