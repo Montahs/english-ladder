@@ -135,14 +135,32 @@ footer {{visibility:hidden}}
 .st-key-topnav button p {{color:#2a0d17 !important; font-weight:600 !important}}
 .st-key-topnav button[kind*="Active"], .st-key-topnav button[data-testid*="Active"] {{border-bottom:3px solid {M} !important}}
 .st-key-topnav button[kind*="Active"] p, .st-key-topnav button[data-testid*="Active"] p {{color:{M} !important}}
-.st-key-hero {{border-radius:26px; padding:110px 24px 90px; text-align:center; background-size:cover; background-position:center; min-height:520px; justify-content:center}}
-.st-key-hero h1 {{color:#fff !important; font-size:clamp(36px,6vw,66px) !important; line-height:1.2 !important; text-align:center !important; text-shadow:0 2px 20px #0006}}
-.st-key-hero p {{color:#fff !important; text-align:center !important; font-size:19px; max-width:760px; margin:0 auto}}
-.st-key-hero button[kind="primary"], .st-key-hero button[data-testid="stBaseButton-primary"] {{background:#fff !important; border-color:#fff !important; padding:14px 36px !important; min-height:58px}}
-.st-key-hero button[kind="primary"] p, .st-key-hero button[data-testid="stBaseButton-primary"] p {{color:{M} !important; font-size:20px !important}}
-.st-key-hero button[kind="secondary"], .st-key-hero button[data-testid="stBaseButton-secondary"] {{background:transparent !important; border:2px solid #fff !important; min-height:58px}}
-.st-key-hero button[kind="secondary"] p, .st-key-hero button[data-testid="stBaseButton-secondary"] p {{color:#fff !important; font-size:18px !important}}
-.feat {{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; background:{M}; color:#fff; border-radius:18px; padding:20px 26px; margin-top:14px}}
+.st-key-hero {{border-radius:28px; padding:64px 48px; background:radial-gradient(circle at 12% 90%, #5b2bd6 0, transparent 42%), radial-gradient(circle at 95% 5%, #2a1466 0, transparent 50%), #120a2e; min-height:520px; justify-content:center}}
+.st-key-hero h1 {{color:#fff !important; font-size:clamp(34px,4.4vw,56px) !important; line-height:1.2 !important; margin:6px 0 18px !important}}
+.st-key-hero p, .st-key-hero li {{color:#e9e6f7 !important}}
+.st-key-hero .eyebrow {{color:#a991ff !important; font-weight:800 !important; letter-spacing:.5px; font-size:17px; margin:0 !important}}
+.hpts {{list-style:none; padding:0; margin:0 0 18px}}
+.hpts li {{display:flex; gap:10px; align-items:flex-start; font-size:18px; margin:10px 0}}
+.hpts li:before {{content:"✓"; color:#7ee0a7; font-weight:800}}
+.hprice {{font-size:19px; margin:6px 0 14px !important}} .hprice b {{font-size:26px; color:#fff}}
+.hnote {{font-size:15px; opacity:.8; margin-top:6px !important}}
+.st-key-hero button[kind="primary"], .st-key-hero button[data-testid="stBaseButton-primary"] {{background:#6d4aff !important; border-color:#6d4aff !important; min-height:56px; border-radius:14px !important}}
+.st-key-hero button[kind="primary"] p, .st-key-hero button[data-testid="stBaseButton-primary"] p {{color:#fff !important; font-size:19px !important}}
+.st-key-hero button[kind="secondary"], .st-key-hero button[data-testid="stBaseButton-secondary"] {{background:transparent !important; border:2px solid #ffffff66 !important; min-height:56px; border-radius:14px !important}}
+.st-key-hero button[kind="secondary"] p, .st-key-hero button[data-testid="stBaseButton-secondary"] p {{color:#fff !important; font-size:17px !important}}
+.hcard {{position:relative; border-radius:24px; min-height:420px; background:linear-gradient(160deg,#5f8fe0,#3b2a9e); background-size:cover; background-position:center; box-shadow:0 30px 60px #0007; overflow:hidden}}
+.hcard .flags {{position:absolute; top:22px; inset-inline-end:22px; display:flex; gap:10px}}
+.hcard .flags svg {{height:30px; width:auto; border-radius:4px; box-shadow:0 2px 8px #0005}}
+.hcard .big {{position:absolute; top:70px; inset-inline-start:30px; font:800 92px/1 {FONT}; color:#ffffff22; direction:ltr}}
+.mock {{position:absolute; inset-inline-start:-6px; border:2px solid #8b6cff; bottom:26px; width:82%; background:#fff; border-radius:20px; padding:18px 20px; box-shadow:0 18px 40px #0006; direction:ltr; text-align:left}}
+.mock small {{color:#8a7580; font-weight:700; display:block; margin-bottom:6px; direction:{"rtl" if rtl else "ltr"}; text-align:{"right" if rtl else "left"}}}
+.mock .q {{font:800 22px {FONT}; color:#2a0d17; margin-bottom:12px}}
+.mock .opts {{display:grid; grid-template-columns:1fr 1fr; gap:8px}}
+.mock .opts span {{border:1.5px solid #ecdde3; border-radius:999px; padding:6px 10px; text-align:center; font-weight:700; color:#2a0d17}}
+.mock .opts span.ok {{background:#e7f7ee; border-color:#36a26a; color:#1d6b43}}
+.xp {{position:absolute; top:-14px; inset-inline-end:16px; background:#6d4aff; color:#fff; border-radius:999px; padding:4px 12px; font-weight:800; font-size:14px}}
+@media (max-width:700px) {{.st-key-hero {{padding:36px 20px}} .hcard {{min-height:340px}}}}
+.feat {{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; background:#120a2e; color:#fff; border-radius:18px; padding:20px 26px; margin-top:14px}}
 .feat div {{display:flex; align-items:center; justify-content:center; gap:12px; font:700 17px {FONT}}}
 .feat svg {{width:30px; height:30px; flex:none}}
 .goals {{background:#faf6f3; border-radius:26px; padding:44px 24px 10px; margin-top:34px; text-align:center}}
@@ -506,15 +524,23 @@ FEAT_SVG = [
 def page_home():
     q = ss.quote
     p = img("hero")
-    bg = (f"linear-gradient(rgba(30,4,12,.55),rgba(30,4,12,.55)), url('{img_b64(p)}')" if p
-          else f"radial-gradient(circle at 75% 20%, #9b2449 0, {M} 45%, #3a0716 100%)")
-    st.markdown(f"<style>.st-key-hero{{background-image:{bg}}}</style>", unsafe_allow_html=True)
+    photo = f"background-image:linear-gradient(#0000,#0006),url('{img_b64(p)}');" if p else ""
     with st.container(key="hero"):
-        st.markdown(f"<h1>{T('hero_h')}</h1><p>{T('hero_p')}</p>", unsafe_allow_html=True)
-        st.write("")
-        _, a, b, _ = st.columns([1.2, 1, 1, 1.2])
-        a.button(T("start_free"), type="primary", on_click=go, args=("account",), width="stretch", key="hero_go")
-        b.button(T("pages")["book"], on_click=go, args=("book",), width="stretch", key="hero_book")
+        a, b = st.columns([1.1, 1], gap="large", vertical_alignment="center")
+        with a:
+            st.markdown(f"<p class='eyebrow'>{T('hero_eyebrow')}</p><h1>{T('hero_h2')}</h1>"
+                        f"<ul class='hpts'>{''.join(f'<li>{x}</li>' for x in T('hero_pts'))}</ul>"
+                        f"<p class='hprice'>{T('hero_price')}</p>", unsafe_allow_html=True)
+            c1, c2 = st.columns(2)
+            c1.button(T("start_free"), type="primary", on_click=go, args=("account",), width="stretch", key="hero_go")
+            c2.button(T("pages")["book"], on_click=go, args=("book",), width="stretch", key="hero_book")
+            st.markdown(f"<p class='hnote'>🛡️ {T('hero_note')}</p>", unsafe_allow_html=True)
+        with b:
+            opts = "".join(f"<span class='{'ok' if o == 'goes' else ''}'>{o}</span>" for o in ["go", "goes", "going", "gone"])
+            st.markdown(f"<div class='hcard' style=\"{photo}\"><div class='flags'>{flag_svg('qa')}{flag_svg('ps')}</div>"
+                        + ("" if p else "<div class='big'>A B C</div>")
+                        + f"<div class='mock'><span class='xp'>{T('mock_xp')}</span><small>{T('mock_t')}</small>"
+                        f"<div class='q'>{T('mock_q')}</div><div class='opts'>{opts}</div></div></div>", unsafe_allow_html=True)
     st.markdown("<div class='feat'>" + "".join(f"<div>{FEAT_SVG[i]}<span>{x}</span></div>" for i, x in enumerate(T("feat"))) + "</div>",
                 unsafe_allow_html=True)
     st.markdown(f"<div class='goals'><h2>{T('goals_h')}</h2><p>{T('goals_p')}</p><div class='quote' style='max-width:720px;margin:18px auto;text-align:center;border-inline-start:0;border-top:4px solid {M}'>{D[ss.lang]['quotes'][q]}</div></div>",

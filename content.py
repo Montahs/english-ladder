@@ -191,6 +191,10 @@ D["ar"].update({
  "d_income": "الدخل (اختبارات وألعاب)", "d_n_tests": "مبيعات (اختبارات وألعاب)",
  "all_cur": "كل المسارات", "cur_gen": "محادثة",
  "start_free": "سجّل مجانًا",
+ "hero_eyebrow": "منصة تعليم اللغة الإنجليزية", "hero_h2": "تعلّم الإنجليزية خطوة بخطوة… حتى تتقنها",
+ "hero_pts": ["ملازم وألعاب واختبارات لصفّك في المنهاج القطري أو الفلسطيني", "حصص مباشرة مع المعلم: صوت وصورة ومشاركة شاشة", "نقاط وأوسمة تُظهر تقدّمك يومًا بعد يوم"],
+ "hero_price": "التسجيل مجاني · الألعاب من <b>٢ ر.ق</b>", "hero_note": "بلا اشتراك شهري: تدفع فقط ثمن ما تستخدمه",
+ "mock_q": "She ___ to school every day.", "mock_t": "لعبة · اختر الإجابة الصحيحة", "mock_xp": "+١٠ نقاط",
  "fp_h": "نسيت كلمة المرور؟", "fp_p": "يعيّن المعلم كلمة مرور جديدة لأي حساب بإدخال رمز المعلمين. إذا كنت طالبًا، تواصل مع معلمك ليغيّرها لك.",
  "fp_new": "كلمة المرور الجديدة", "fp_btn": "تغيير كلمة المرور", "fp_ok": "تم تغيير كلمة المرور. سجّل الدخول بها الآن.", "fp_none": "لا يوجد حساب بهذا البريد.",
 })
@@ -229,6 +233,10 @@ D["en"].update({
  "d_income": "Income (tests & games)", "d_n_tests": "Sales (tests & games)",
  "all_cur": "All tracks", "cur_gen": "Conversation",
  "start_free": "Sign up free",
+ "hero_eyebrow": "English learning platform", "hero_h2": "Learn English step by step… until you master it",
+ "hero_pts": ["Notes, games and tests for your grade, Qatari or Palestinian curriculum", "Live lessons with the teacher: audio, video and screen sharing", "Points and badges that show your progress every day"],
+ "hero_price": "Free sign-up · games from <b>QAR 2</b>", "hero_note": "No monthly subscription: pay only for what you use",
+ "mock_q": "She ___ to school every day.", "mock_t": "Game · Choose the correct answer", "mock_xp": "+10 pts",
  "fp_h": "Forgot your password?", "fp_p": "A teacher can set a new password for any account using the teacher code. Students: ask your teacher to reset it.",
  "fp_new": "New password", "fp_btn": "Change password", "fp_ok": "Password changed. Log in with it now.", "fp_none": "No account with this email.",
 })
