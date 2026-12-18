@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 from datetime import date, datetime, timedelta
 
@@ -94,7 +95,10 @@ def _url():
         url = st.secrets.get("DATABASE_URL")
     except Exception:
         url = None
-    url = url or os.environ.get("DATABASE_URL") or "sqlite:///local.db"
+    url = str(url or os.environ.get("DATABASE_URL") or "").strip()
+    # tolerate what Neon's "Connect" box gives: a `psql '...'` command, extra quotes or spaces
+    m = re.search(r"postgres(?:ql)?(?:\+psycopg2)?://[^\s'\"]+", url)
+    url = m.group(0) if m else (url if url.startswith("sqlite") else "sqlite:///local.db")
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
     if url.startswith("postgresql://"):
