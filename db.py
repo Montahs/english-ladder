@@ -153,7 +153,15 @@ def _url():
         url = next((v for v in _all_secrets().values() if re.search(r"postgres(?:ql)?://", v)), url)
     # tolerate what Neon's "Connect" box gives: a `psql '...'` command, extra quotes or spaces
     m = re.search(r"postgres(?:ql)?(?:\+psycopg2)?://[^\s'\"]+", url)
-    url = m.group(0) if m else (url if url.startswith("sqlite") else "sqlite:///local.db")
+    if m:
+        url = m.group(0)
+    elif secret("PGHOST") and secret("PGPASSWORD"):  # Neon "Parameters only" format
+        from urllib.parse import quote
+        url = "postgresql://{}:{}@{}/{}?sslmode=require".format(
+            quote(secret("PGUSER"), safe=""), quote(secret("PGPASSWORD"), safe=""),
+            secret("PGHOST"), secret("PGDATABASE") or "neondb")
+    elif not url.startswith("sqlite"):
+        url = "sqlite:///local.db"
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
     if url.startswith("postgresql://"):
