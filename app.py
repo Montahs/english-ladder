@@ -10,6 +10,7 @@ import pandas as pd
 import streamlit as st
 
 import db
+import payments
 from content import (D, GAME_PRICE, HOUR_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
 
 st.set_page_config(page_title="سُلّم الإنجليزية | English Ladder", page_icon="📘", layout="wide")
@@ -304,6 +305,67 @@ with top[2]:
     else:
         st.button(T("acc_login"), icon=":material/login:", type="primary", on_click=go, args=("account",), width="stretch")
 
+# ---------------- payments ----------------
+def fulfil(o):
+    it = o["item"]
+    if o["kind"] == "game":
+        db.unlock_game(o["user_id"], it["gid"], o["amount"])
+    elif o["kind"] == "test":
+        db.add_purchase(o["user_id"], it["c"], it["g"], it["name"], o["amount"])
+
+
+def handle_return():
+    qp = st.query_params
+    pid = qp.get("id") or qp.get("paymentId")
+    if not pid or not payments.enabled():
+        return
+    try:
+        paid, txn = payments.get_payment(pid)
+    except Exception:
+        paid, txn = False, None
+    o = db.get_order(txn or qp.get("transId") or "")
+    if paid and o:
+        if db.mark_paid(o["txn"], pid):
+            fulfil(o)
+        recent = o["created_at"] and datetime.utcnow() - o["created_at"] < timedelta(hours=2)
+        if not ss.user and recent and db.use_login(o["txn"]):
+            u = db.get_user(o["user_id"])
+            if u:
+                ss.prog = db.load_progress(u["id"])
+                sign_in(u)
+                ss[navkey()] = "mine" if u["role"] == "student" else pages_for(u)[0]
+        ss.flash.append(("✅", T("pay_ok")))
+    else:
+        ss.flash.append(("⚠️", T("pay_fail")))
+    st.query_params.clear()
+
+
+def checkout(kind, item, amount):
+    """Real payment when SkipCash keys are set; otherwise demo (record without charging). Returns True if fulfilled now."""
+    if not payments.enabled():
+        return True
+    txn = db.add_order(ss.user["id"], kind, item, amount)
+    try:
+        ss.pay = dict(url=payments.create_payment(amount, txn, ss.user["name"], ss.user["email"]), amount=amount)
+    except Exception:
+        ss.flash.append(("⚠️", T("pay_err")))
+    return False
+
+
+def pay_box():
+    pay = ss.get("pay")
+    if not pay:
+        return
+    with st.container(border=True):
+        st.info(T("pay_box"), icon=":material/lock:")
+        a, b = st.columns([2, 1])
+        a.link_button(F("pay_now", p=money(pay["amount"])), pay["url"], type="primary", icon=":material/credit_card:", width="stretch")
+        if b.button(T("pay_cancel"), width="stretch", key="pay_cancel"):
+            ss.pop("pay", None)
+            st.rerun()
+
+
+handle_return()
 PAGES = pages_for(ss.user)
 NK = navkey()
 if ss.get(NK) not in PAGES and ss.get(NK) is not None:
@@ -474,9 +536,10 @@ def render_game():
 
 
 def buy_game(g, c, grade, term):
-    db.unlock_game(ss.user["id"], g["id"], g["price"] or 0)
-    if g["gtype"] != "link":
-        start_game(g, c, grade, term)
+    if checkout("game", {"gid": g["id"], "title": g["title"]}, g["price"] or 0):
+        db.unlock_game(ss.user["id"], g["id"], g["price"] or 0)
+        if g["gtype"] != "link":
+            start_game(g, c, grade, term)
 
 
 def render_games(c, grade, term):
@@ -510,7 +573,7 @@ def render_games(c, grade, term):
             else:
                 st.button(F("g_buy", p=money(g["price"])), key=k, type="primary", on_click=buy_game, args=(g, c, grade, term),
                           icon=":material/shopping_cart:", width="stretch")
-    st.caption(T("pay_demo"))
+    st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
 
 
 # ---------------- pages ----------------
@@ -629,17 +692,23 @@ def page_curriculum(c, locked=False):
             st.caption(T("tests_note"))
             if not ss.user:
                 st.warning(T("test_login"), icon=":material/lock:")
+            owned_tests = db.open_tests(ss.user["id"], c, g) if ss.user else {}
             cols = st.columns(2)
             for i, (title, desc) in enumerate(T("tests")):
                 with cols[i % 2].container(border=True):
                     st.markdown(f"#### :material/quiz: {title}")
                     st.write(f"{desc} · **{money(TEST_PRICE)}**")
-                    if st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user, width="stretch"):
-                        name = f"{title} · {T('terms')[term - 1]}"
-                        pid = db.add_purchase(ss.user["id"], c, g, name, TEST_PRICE)
-                        start_test(c, g, term, name, pid)
+                    name = f"{title} · {T('terms')[term - 1]}"
+                    if name in owned_tests:
+                        if st.button(T("start_test"), key=f"t{c}{i}", type="primary", icon=":material/play_arrow:", width="stretch"):
+                            start_test(c, g, term, name, owned_tests[name])
+                            st.rerun()
+                    elif st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user, width="stretch"):
+                        if checkout("test", {"c": c, "g": g, "name": name}, TEST_PRICE):
+                            pid = db.add_purchase(ss.user["id"], c, g, name, TEST_PRICE)
+                            start_test(c, g, term, name, pid)
                         st.rerun()
-            st.caption(T("pay_demo"))
+            st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
     st.markdown(f"<p class='motiv'>{T(c + '_m')}</p>", unsafe_allow_html=True)
 
 
@@ -1113,6 +1182,8 @@ def page_teacher():
 ROUTES = {"home": page_home, "qa": lambda: page_curriculum("qa"), "ps": lambda: page_curriculum("ps"), "gen": page_general,
           "book": page_booking, "account": page_account, "dash": page_dash, "mine": page_mine, "live": page_live, "tdash": page_teacher}
 st.write("")
+if ss.user:
+    pay_box()
 ROUTES[page]()
 st.divider()
 st.caption(T("ft"))

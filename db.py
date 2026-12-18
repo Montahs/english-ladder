@@ -86,6 +86,15 @@ live = Table("live_lessons", meta,
     Column("starts_at", DateTime), Column("url", String(500)),
     Column("created_at", DateTime, default=datetime.utcnow))
 
+orders = Table("orders", meta,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("txn", String(40), unique=True),            # our TransactionId sent to the gateway
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE")),
+    Column("kind", String(10)), Column("item", Text),  # game / test / plan, JSON details
+    Column("amount", Integer), Column("status", String(10), default="pending"),
+    Column("payment_id", String(60)), Column("login_used", Boolean, default=False),
+    Column("created_at", DateTime, default=datetime.utcnow), Column("paid_at", DateTime))
+
 # columns added after the first release: (table, column, SQL type)
 _NEW_COLS = [("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
@@ -378,3 +387,44 @@ def list_live(after, cur=None, grade=None):
 def delete_live(lid):
     with engine().begin() as c:
         c.execute(delete(live).where(live.c.id == lid))
+
+
+# ---------- online payment orders ----------
+def add_order(user_id, kind, item, amount):
+    txn = secrets.token_hex(16)
+    with engine().begin() as c:
+        c.execute(insert(orders).values(txn=txn, user_id=user_id, kind=kind, item=json.dumps(item, ensure_ascii=False),
+                                        amount=amount, status="pending", login_used=False, created_at=datetime.utcnow()))
+    return txn
+
+
+def get_order(txn):
+    with engine().connect() as c:
+        r = c.execute(select(orders).where(orders.c.txn == txn)).mappings().first()
+    if not r:
+        return None
+    o = dict(r)
+    o["item"] = json.loads(o["item"] or "{}")
+    return o
+
+
+def mark_paid(txn, payment_id):
+    """Marks an order paid once; returns True only the first time."""
+    with engine().begin() as c:
+        r = c.execute(update(orders).where(orders.c.txn == txn, orders.c.status == "pending")
+                      .values(status="paid", payment_id=str(payment_id), paid_at=datetime.utcnow()))
+    return r.rowcount > 0
+
+
+def use_login(txn):
+    with engine().begin() as c:
+        r = c.execute(update(orders).where(orders.c.txn == txn, orders.c.login_used.is_(False)).values(login_used=True))
+    return r.rowcount > 0
+
+
+def open_tests(uid, cur, grade):
+    """Paid tests not taken yet: {test_name: purchase_id}."""
+    with engine().connect() as c:
+        rows = c.execute(select(purchases.c.id, purchases.c.test_name).where(
+            purchases.c.user_id == uid, purchases.c.curriculum == cur, purchases.c.grade == grade, purchases.c.score.is_(None)))
+        return {n: i for i, n in rows}
