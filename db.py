@@ -95,6 +95,10 @@ orders = Table("orders", meta,
     Column("payment_id", String(60)), Column("login_used", Boolean, default=False),
     Column("created_at", DateTime, default=datetime.utcnow), Column("paid_at", DateTime))
 
+resets = Table("password_resets", meta,
+    Column("email", String(200), primary_key=True),
+    Column("code_hash", String(300)), Column("expires", DateTime), Column("tries", Integer, default=0))
+
 # columns added after the first release: (table, column, SQL type)
 _NEW_COLS = [("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
@@ -428,3 +432,33 @@ def open_tests(uid, cur, grade):
         rows = c.execute(select(purchases.c.id, purchases.c.test_name).where(
             purchases.c.user_id == uid, purchases.c.curriculum == cur, purchases.c.grade == grade, purchases.c.score.is_(None)))
         return {n: i for i, n in rows}
+
+
+# ---------- password reset codes ----------
+def new_reset_code(email):
+    """Returns a 6-digit code for a registered email (None if unknown or asked again within a minute)."""
+    email = email.strip().lower()
+    now = datetime.utcnow()
+    with engine().begin() as c:
+        if not c.execute(select(users.c.id).where(users.c.email == email)).first():
+            return None
+        old = c.execute(select(resets).where(resets.c.email == email)).mappings().first()
+        if old and old["expires"] and old["expires"] - now > timedelta(minutes=14):
+            return None
+        code = f"{secrets.randbelow(10**6):06d}"
+        c.execute(delete(resets).where(resets.c.email == email))
+        c.execute(insert(resets).values(email=email, code_hash=hash_pw(code), expires=now + timedelta(minutes=15), tries=0))
+    return code
+
+
+def check_reset_code(email, code):
+    email = email.strip().lower()
+    with engine().begin() as c:
+        r = c.execute(select(resets).where(resets.c.email == email)).mappings().first()
+        if not r or r["expires"] < datetime.utcnow() or r["tries"] >= 5:
+            return False
+        if check_pw(code.strip(), r["code_hash"]):
+            c.execute(delete(resets).where(resets.c.email == email))
+            return True
+        c.execute(update(resets).where(resets.c.email == email).values(tries=r["tries"] + 1))
+    return False

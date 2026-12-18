@@ -83,3 +83,14 @@ SKIPCASH_KEY_SECRET = "..."
 SKIPCASH_SANDBOX = "true"   # احذفي هذا السطر عند التشغيل الحقيقي
 ```
 وفي لوحة تاجر SkipCash اجعلي **Return URL** رابط الموقع نفسه، مثل `https://english-ladder.streamlit.app`.
+
+## إرسال البريد (استعادة كلمة المرور)
+
+أضيفي في **Secrets** بيانات حساب بريد يرسل منه الموقع. مثال لـ Gmail (يحتاج «كلمة مرور التطبيقات» من إعدادات أمان Google):
+```toml
+SMTP_HOST = "smtp.gmail.com"
+SMTP_PORT = "587"
+SMTP_USER = "your.site@gmail.com"
+SMTP_PASSWORD = "كلمة مرور التطبيقات (16 حرفًا)"
+```
+بدونها يبقى تغيير كلمة المرور برمز المعلمين فقط.

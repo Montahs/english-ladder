@@ -10,6 +10,7 @@ import pandas as pd
 import streamlit as st
 
 import db
+import mailer
 import payments
 from content import (D, SEED, GAME_PRICE, HOUR_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
 
@@ -958,18 +959,31 @@ def page_account():
                     else:
                         st.error(T("l_bad"))
             with st.expander(T("fp_h"), icon=":material/key:"):
-                st.caption(T("fp_p"))
+                mail_on = mailer.enabled()
+                st.caption(T("fp_p_mail") if mail_on else T("fp_p"))
+                if mail_on:
+                    with st.form("fp_send_f", clear_on_submit=False):
+                        sem = st.text_input(T("l_mail"), key="fp_send_mail")
+                        if st.form_submit_button(T("fp_send"), icon=":material/mail:", width="stretch") and sem.strip():
+                            code = db.new_reset_code(sem)
+                            try:
+                                if code:
+                                    mailer.send(sem.strip(), T("fp_mail_subj"), F("fp_mail_body", c=code))
+                                st.success(T("fp_sent"))
+                            except Exception:
+                                st.error(T("fp_mail_err"))
                 with st.form("forgot", clear_on_submit=True):
                     fem = st.text_input(T("l_mail"))
+                    fcode = st.text_input(T("fp_code") if mail_on else T("t_code"), type="password")
                     fpw = st.text_input(T("fp_new"), type="password")
-                    fcode = st.text_input(T("t_code"), type="password")
                     if st.form_submit_button(T("fp_btn"), width="stretch"):
-                        if not (fem.strip() and fpw):
+                        is_teacher = bool(teacher_code()) and fcode == teacher_code()
+                        if not (fem.strip() and fpw and fcode):
                             st.error(T("r_fill"))
                         elif len(fpw) < 8:
                             st.error(T("r_short"))
-                        elif not teacher_code() or fcode != teacher_code():
-                            st.error(T("r_code"))
+                        elif not is_teacher and not (mail_on and db.check_reset_code(fem, fcode)):
+                            st.error(T("fp_bad") if mail_on else T("r_code"))
                         elif not db.reset_password(fem, fpw):
                             st.error(T("fp_none"))
                         else:
