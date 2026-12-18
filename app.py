@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
 import db
 import mailer
@@ -418,12 +417,21 @@ def start_game(g, c, grade, term):
         _order_setup()
 
 
-def start_test(c, g, term, title, pid):
-    bank = VOCAB[level_of(g) if c != "gen" else "mid"]
-    rows = []
-    for en, ar in random.sample(bank, min(10, len(bank))):
-        rows.append({"q": en, "a": ar, "w": random.sample([x[1] for x in bank if x[1] != ar], 3)})
-    ss.game = dict(type="quiz", kind="test", prompt="whatmean", items=_mcq_items(rows), c=c, g=g, term=term, title=title,
+TEST_SIZES = [10, 10, 20, 30]
+
+
+def start_test(c, g, term, title, pid, kind_i=0):
+    """Vocabulary test = word meanings; the others draw from the teacher's question bank for this grade/term."""
+    n = TEST_SIZES[kind_i] if kind_i < len(TEST_SIZES) else 10
+    pool = [q for gm in db.list_games(c, g, term) if gm["gtype"] == "mcq" for q in gm["questions"]]
+    if kind_i > 0 and len(pool) >= 6:
+        rows, prompt = random.sample(pool, min(n, len(pool))), "choose"
+    else:
+        bank = VOCAB[level_of(g) if c != "gen" else "mid"]
+        rows, prompt = [], "whatmean"
+        for en, ar in random.sample(bank, min(n, len(bank))):
+            rows.append({"q": en, "a": ar, "w": random.sample([x[1] for x in bank if x[1] != ar], 3)})
+    ss.game = dict(type="quiz", kind="test", prompt=prompt, items=_mcq_items(rows), c=c, g=g, term=term, title=title,
                    gid=None, pid=pid, i=0, score=0, fb=None, done=False)
 
 
@@ -542,10 +550,9 @@ def render_game():
 
 def speak_buttons(items, height=None):
     """Clickable chips that read English aloud with the browser's own voice (no server, works offline)."""
-    import json as _j
-    chips = "".join(f'<button onclick=\'say({_j.dumps(t)})\'>🔊 {esc(t)}</button>' for t in items)
+    chips = "".join(f'<button data-t="{esc(t)}" onclick="say(this.dataset.t)">🔊 {esc(t)}</button>' for t in items)
     h = height or 40 + 46 * ((len(items) + 6) // 7)
-    components.html(f"""<style>body{{margin:0;font-family:'Noto Sans',system-ui,sans-serif}}
+    st.iframe(f"""<style>body{{margin:0;font-family:'Noto Sans',system-ui,sans-serif}}
 div{{display:flex;flex-wrap:wrap;gap:8px;direction:ltr}}
 button{{border:1.5px solid #ecdde3;background:#fff;border-radius:999px;padding:7px 14px;font:700 15px 'Noto Sans',system-ui,sans-serif;color:#2a0d17;cursor:pointer}}
 button:hover{{background:#fbf5f7;border-color:{M}}}</style><div>{chips}</div>
@@ -588,6 +595,17 @@ def render_games(c, grade, term):
         return
     owned = db.unlocked_games(ss.user["id"]) if ss.user else set()
     free = bool(ss.user and ss.user["role"] == "teacher")
+    groups = {}
+    for g in games:
+        groups.setdefault((g.get("unit") or "").strip(), []).append(g)
+    for unit, gs in sorted(groups.items(), key=lambda kv: (kv[0] == "", kv[0])):
+        if len(groups) > 1 or unit:
+            st.markdown(f"##### :material/bookmark: {esc(unit) or T('g_general')}")
+        game_cards(gs, c, grade, term, owned, free)
+    st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
+
+
+def game_cards(games, c, grade, term, owned, free):
     cols = st.columns(2)
     for i, g in enumerate(games):
         with cols[i % 2].container(border=True):
@@ -609,7 +627,6 @@ def render_games(c, grade, term):
             else:
                 st.button(F("g_buy", p=money(g["price"])), key=k, type="primary", on_click=buy_game, args=(g, c, grade, term),
                           icon=":material/shopping_cart:", width="stretch")
-    st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
 
 
 # ---------------- pages ----------------
@@ -727,7 +744,7 @@ def page_curriculum(c, locked=False):
         elif kind == "speak":
             render_speaking(level_of(g), f"{c}{g}")
         else:
-            st.caption(T("tests_note"))
+            st.caption(T("tests_note") + " " + T("tests_bank"))
             if not ss.user:
                 st.warning(T("test_login"), icon=":material/lock:")
             owned_tests = db.open_tests(ss.user["id"], c, g) if ss.user else {}
@@ -739,12 +756,12 @@ def page_curriculum(c, locked=False):
                     name = f"{title} · {T('terms')[term - 1]}"
                     if name in owned_tests:
                         if st.button(T("start_test"), key=f"t{c}{i}", type="primary", icon=":material/play_arrow:", width="stretch"):
-                            start_test(c, g, term, name, owned_tests[name])
+                            start_test(c, g, term, name, owned_tests[name], i)
                             st.rerun()
                     elif st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user, width="stretch"):
                         if checkout("test", {"c": c, "g": g, "name": name}, TEST_PRICE):
                             pid = db.add_purchase(ss.user["id"], c, g, name, TEST_PRICE)
-                            start_test(c, g, term, name, pid)
+                            start_test(c, g, term, name, pid, i)
                         st.rerun()
             st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
     st.markdown(f"<p class='motiv'>{T(c + '_m')}</p>", unsafe_allow_html=True)
@@ -1129,15 +1146,26 @@ def games_editor():
         title = x.text_input(T("ge_title"), value=g["title"] if g else "", key="t" + k)
         price = y.number_input(T("ge_price"), min_value=0, max_value=100, value=int(g["price"] if g and g["price"] is not None else GAME_PRICE), key="p" + k)
         active = z.toggle(T("ge_active"), value=bool(g["active"]) if g else True, key="a" + k)
+        unit = st.text_input(T("ge_unit"), value=(g.get("unit") or "") if g else "", key="un" + k, help=T("ge_unit_help"))
         gtype = st.segmented_control(T("ge_type"), options=["mcq", "order", "link"], default=g["gtype"] if g else "mcq",
                                      format_func=lambda t: T("g_types")[t], key="y" + k) or "mcq"
         qs, url = [], None
         if gtype == "mcq":
             st.caption(T("ge_help_mcq"))
             cols = [T("ge_q"), T("ge_a"), F("ge_w", n=num(1)), F("ge_w", n=num(2)), F("ge_w", n=num(3))]
-            src = g["questions"] if g and g["gtype"] == "mcq" else []
-            df = pd.DataFrame([[r["q"], r["a"], *(r["w"] + ["", "", ""])[:3]] for r in src], columns=cols).astype("object")
-            ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key="e" + k,
+            src = [[r["q"], r["a"], *(r["w"] + ["", "", ""])[:3]] for r in (g["questions"] if g and g["gtype"] == "mcq" else [])]
+            up = st.file_uploader(T("ge_import"), type=["xlsx", "csv"], key="im" + k, help=T("ge_import_help"))
+            ek = "e" + k
+            if up is not None:
+                try:
+                    raw = pd.read_csv(up, dtype=str) if up.name.lower().endswith(".csv") else pd.read_excel(up, dtype=str)
+                    src = [[clean(v) for v in (list(r) + ["", "", "", "", ""])[:5]] for r in raw.itertuples(index=False)]
+                    ek += up.file_id
+                    st.success(F("ge_imported", n=num(len(src))))
+                except Exception:
+                    st.error(T("ge_import_help"))
+            df = pd.DataFrame(src, columns=cols).astype("object")
+            ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key=ek,
                                 column_config={cc: st.column_config.TextColumn(cc) for cc in cols})
             for _, row in ed.iterrows():
                 vals = [clean(v) for v in row.tolist()]
@@ -1161,7 +1189,8 @@ def games_editor():
                 st.error(T("ge_err_url"))
             else:
                 gid = db.save_game(g["id"] if g else None, curriculum=cur, grade=grade, term=term, title=title.strip(), gtype=gtype,
-                                   questions=qs if gtype != "link" else [], url=url, price=int(price), active=active)
+                                   questions=qs if gtype != "link" else [], url=url, price=int(price), active=active,
+                                   unit=unit.strip() or None)
                 ss.ge_after = gid
                 ss.ge_ver += 1
                 ss.flash.append(("✅", T("ge_saved")))

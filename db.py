@@ -73,6 +73,7 @@ games = Table("games", meta,
     Column("title", String(200)), Column("gtype", String(10)),   # mcq / order / link
     Column("questions", Text), Column("url", String(500)),
     Column("price", Integer, default=content.GAME_PRICE), Column("active", Boolean, default=True),
+    Column("unit", String(120)),                                   # unit / lesson name (optional)
     Column("created_at", DateTime, default=datetime.utcnow))
 
 game_unlocks = Table("game_unlocks", meta,
@@ -101,7 +102,7 @@ resets = Table("password_resets", meta,
     Column("code_hash", String(300)), Column("expires", DateTime), Column("tries", Integer, default=0))
 
 # columns added after the first release: (table, column, SQL type)
-_NEW_COLS = [("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
+_NEW_COLS = [("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
 
 def _url():
@@ -346,7 +347,7 @@ def list_games(cur, grade, term, only_active=True):
     if only_active:
         q = q.where(games.c.active.is_(True))
     with engine().connect() as c:
-        return [_game(r) for r in c.execute(q.order_by(games.c.id)).mappings()]
+        return [_game(r) for r in c.execute(q.order_by(games.c.unit, games.c.id)).mappings()]
 
 
 def save_game(gid, **kw):
