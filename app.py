@@ -1,28 +1,30 @@
 """English Ladder | سُلّم الإنجليزية — Streamlit app with a Neon Postgres database."""
 import os
 import random
-from datetime import date
+import secrets
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
 
 import db
-from content import (D, HOUR_PRICE, KINDS, LEVELS, RANK_XP, SENTENCES, STAGES, TEST_PRICE, VOCAB, level_of)
+from content import (D, GAME_PRICE, HOUR_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
 
 st.set_page_config(page_title="سُلّم الإنجليزية | English Ladder", page_icon="📘", layout="wide")
 
 ASSETS = Path(__file__).parent / "assets"
 M = "#6B0F2A"
+FONT = "var(--f)"
 
 # ---------------- state ----------------
 ss = st.session_state
 ss.setdefault("lang", "ar")
 ss.setdefault("user", None)
-ss.setdefault("nav", 0)
-ss.setdefault("last_nav", 0)
 ss.setdefault("game", None)
-ss.setdefault("cur", {"qa": {"stage": 0, "g": 1, "kind": 0}, "ps": {"stage": 0, "g": 1, "kind": 0}})
+ss.setdefault("cur", {c: {"stage": 0, "g": 1, "kind": 0, "term": 1} for c in ("qa", "ps", "gen")})
+ss.setdefault("ge_ver", 0)
 ss.setdefault("gen_lvl", 1)
 ss.setdefault("book_track", 0)
 ss.setdefault("book_grade", None)
@@ -61,6 +63,8 @@ def gname(g):
 
 
 def glabel(c, g):
+    if c == "gen":
+        return f"{LEVELS[g - 1]} · {T('lvls')[g - 1]}"
     if c == "qa" and g >= 10:
         return gname(g) + " · " + T("sec")[g - 10]
     if c == "ps" and g == 12:
@@ -89,9 +93,10 @@ def img(name):
 rtl = ss.lang == "ar"
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap');
+:root {{--f:'Noto Sans','Noto Sans Arabic',system-ui,sans-serif}}
 .stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp button, .stApp input,
-.stApp textarea, .stApp [data-baseweb="select"], .stApp table, .stApp td, .stApp th {{font-family:'Cairo',sans-serif !important}}
+.stApp textarea, .stApp [data-baseweb="select"], .stApp table, .stApp td, .stApp th {{font-family:var(--f) !important}}
 .stApp {{background:#fff; {"direction:rtl;" if rtl else ""}}}
 {".stApp p, .stApp li, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp label {text-align:right}" if rtl else ""}
 .block-container {{max-width:1200px; padding-top:2.2rem !important}}
@@ -100,18 +105,18 @@ h1, h2, h3 {{color:{M} !important; font-weight:800 !important}}
 [data-testid="stIconMaterial"] {{color:{M}}}
 button[kind="primary"] [data-testid="stIconMaterial"], button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"] {{color:#fff}}
 footer {{visibility:hidden}}
-.brand {{display:flex; align-items:center; gap:10px; font:800 26px Cairo; color:{M}}}
+.brand {{display:flex; align-items:center; gap:10px; font:800 26px {FONT}; color:{M}}}
 .brand b {{background:{M}; color:#fff; border-radius:10px; padding:0 9px; font-size:18px}}
 .hero h1 {{font-size:clamp(32px,4.6vw,50px); line-height:1.15; margin:0 0 10px}}
 .hero p {{font-size:18px; color:#6b5560}}
-.quote {{background:#fbf5f7; border-inline-start:5px solid {M}; border-radius:14px; padding:14px 18px; font:700 20px/1.6 Cairo; color:{M}; margin:16px 0}}
+.quote {{background:#fbf5f7; border-inline-start:5px solid {M}; border-radius:14px; padding:14px 18px; font:700 20px/1.6 {FONT}; color:{M}; margin:16px 0}}
 .quote small {{display:block; font-weight:400; font-size:14px; color:#6b5560}}
 .chips {{display:flex; gap:8px; flex-wrap:wrap}}
 .chips span {{border:1.5px solid #ecdde3; border-radius:999px; padding:4px 14px; font-weight:600; font-size:15px}}
 .band {{height:12px; border-radius:6px; margin:6px 0 14px}}
 .band.qa {{background:linear-gradient(90deg,#fff 0 18%,{M} 18%)}}
 .band.ps {{background:linear-gradient(90deg,#111 0 33%,#fff 33% 34%,#007A3D 34% 67%,#CE1126 67%)}}
-.motiv {{text-align:center; font:700 20px Cairo; color:#6b5560; margin-top:18px}}
+.motiv {{text-align:center; font:700 20px {FONT}; color:#6b5560; margin-top:18px}}
 .rung {{display:flex; align-items:center; gap:12px; padding:9px 14px; border-radius:14px; background:#fbf5f7; margin-bottom:8px; border:2px solid transparent}}
 .rung .n {{width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-weight:800; background:#fff; color:{M}; border:1.5px solid #ecdde3; flex:none}}
 .rung.done .n {{background:{M}; color:#fff}}
@@ -119,8 +124,8 @@ footer {{visibility:hidden}}
 .rung.cur .n {{background:#fff; color:{M}}}
 .rung.lock {{opacity:.55}}
 .rung small {{display:block; font-size:12px; opacity:.8}}
-.bigq {{font:800 30px Cairo; text-align:center; direction:ltr; margin:6px 0 14px; color:#2a0d17}}
-.ansrow {{direction:ltr; text-align:center; min-height:44px; padding:8px; border:2px dashed #ecdde3; border-radius:12px; font:700 20px Cairo; margin-bottom:10px}}
+.bigq {{font:800 30px {FONT}; text-align:center; direction:ltr; margin:6px 0 14px; color:#2a0d17}}
+.ansrow {{direction:ltr; text-align:center; min-height:44px; padding:8px; border:2px dashed #ecdde3; border-radius:12px; font:700 20px {FONT}; margin-bottom:10px}}
 .badge {{display:inline-block; border-radius:999px; padding:5px 12px; margin:3px; font-weight:600; font-size:14px; border:1.5px dashed #ecdde3; color:#8a7580}}
 .badge.on {{background:{M}; color:#fff; border:1.5px solid {M}}}
 .stApp button {{border-radius:999px !important; font-weight:700 !important}}
@@ -138,11 +143,18 @@ footer {{visibility:hidden}}
 .st-key-hero button[kind="secondary"], .st-key-hero button[data-testid="stBaseButton-secondary"] {{background:transparent !important; border:2px solid #fff !important; min-height:58px}}
 .st-key-hero button[kind="secondary"] p, .st-key-hero button[data-testid="stBaseButton-secondary"] p {{color:#fff !important; font-size:18px !important}}
 .feat {{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; background:{M}; color:#fff; border-radius:18px; padding:20px 26px; margin-top:14px}}
-.feat div {{display:flex; align-items:center; justify-content:center; gap:12px; font:700 17px Cairo}}
+.feat div {{display:flex; align-items:center; justify-content:center; gap:12px; font:700 17px {FONT}}}
 .feat svg {{width:30px; height:30px; flex:none}}
 .goals {{background:#faf6f3; border-radius:26px; padding:44px 24px 10px; margin-top:34px; text-align:center}}
 .goals h2 {{text-align:center !important; font-size:clamp(28px,4vw,44px) !important}}
 .goals p {{text-align:center !important; color:#6b5560; font-size:17px}}
+.bigq.long {{font-size:23px; font-weight:700; line-height:1.5}}
+.flagbox {{display:flex; justify-content:center; align-items:center; padding:10px}}
+.flagbox svg {{width:100%; max-width:380px; height:auto; border-radius:10px; box-shadow:0 4px 18px #0002}}
+.miniflag svg {{height:34px; width:auto; border-radius:4px; box-shadow:0 1px 5px #0003; margin-bottom:6px}}
+.trackchip {{display:inline-flex; align-items:center; gap:10px; background:#fbf5f7; border:1.5px solid #ecdde3; border-radius:999px; padding:6px 16px; font-weight:700}}
+.trackchip svg {{height:20px; width:auto; border-radius:3px}}
+.price {{display:inline-block; background:{M}; color:#fff; border-radius:999px; padding:1px 10px; font-size:14px; font-weight:700}}
 @media (max-width:700px) {{.feat {{grid-template-columns:1fr}} .feat div {{justify-content:flex-start}}}}
 </style>
 """, unsafe_allow_html=True)
@@ -191,13 +203,51 @@ def award(xp, kind=None, right=None):
         ss.flash.append(("⭐", F("xp_gain", x=num(xp))))
 
 
+# ---------------- flags ----------------
+def flag_svg(c):
+    if c == "qa":  # Qatar: maroon field, white band with nine serrations (ratio 11:28)
+        pts = ["0,0", "8,0"]
+        for i in range(9):
+            pts += [f"10,{(i + .5) * 11 / 9:.3f}", f"8,{(i + 1) * 11 / 9:.3f}"]
+        pts.append("0,11")
+        return (f'<svg viewBox="0 0 28 11" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Qatar">'
+                f'<rect width="28" height="11" fill="#8A1538"/><polygon points="{" ".join(pts)}" fill="#fff"/></svg>')
+    if c == "ps":  # Palestine: black, white, green stripes with a red triangle (ratio 1:2)
+        return ('<svg viewBox="0 0 6 3" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Palestine">'
+                '<rect width="6" height="1" fill="#000"/><rect y="1" width="6" height="1" fill="#fff"/>'
+                '<rect y="2" width="6" height="1" fill="#007A3D"/><polygon points="0,0 2,1.5 0,3" fill="#CE1126"/></svg>')
+    return (f'<svg viewBox="0 0 24 24" fill="none" stroke="{M}" stroke-width="1.6" xmlns="http://www.w3.org/2000/svg">'
+            '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c3 3.5 3 16.5 0 20M12 2c-3 3.5-3 16.5 0 20"/></svg>')
+
+
+def track_label(u):
+    if not u or not u.get("track"):
+        return ""
+    t = u["track"]
+    return T("tracks3")[TRACKS.index(t)] + " · " + glabel(t, u["grade"] or 1)
+
+
 # ---------------- navigation ----------------
-NAV_ICONS = [":material/home:", ":material/flag:", ":material/flag:", ":material/forum:", ":material/bar_chart:", ":material/event:", ":material/person:"]
+ICONS = {"home": ":material/home:", "qa": ":material/flag:", "ps": ":material/flag:", "gen": ":material/forum:", "book": ":material/event:",
+         "account": ":material/person:", "dash": ":material/dashboard:", "mine": ":material/menu_book:", "live": ":material/videocam:",
+         "tdash": ":material/dashboard:"}
 
 
-def go(i, **extra):
-    ss.nav = i
-    ss.last_nav = i
+def pages_for(u):
+    if not u:
+        return ["home", "qa", "ps", "gen", "book", "account"]
+    if u["role"] == "teacher":
+        return ["tdash", "qa", "ps", "gen", "account"]
+    return ["dash", "mine", "live", "book", "account"]
+
+
+def navkey():
+    return "nav_" + (ss.user["role"] if ss.user else "guest")
+
+
+def go(page, **extra):
+    ss[navkey()] = page
+    ss["last_" + navkey()] = page
     for k, v in extra.items():
         ss[k] = v
     if "book_track" in extra:
@@ -212,9 +262,18 @@ def logout():
     ss.user = None
     ss.prog = dict(db.EMPTY, days=[])
     ss.game = None
+    ss["nav_guest"] = "home"
 
 
-top = st.columns([3, 1, 1.4], vertical_alignment="center")
+def sign_in(u):
+    ss.user = u
+    ss.game = None
+    ss[navkey()] = pages_for(u)[0]
+    if u["role"] == "student" and not u.get("track"):
+        ss[navkey()] = "account"
+
+
+top = st.columns([3, 1, 1.6], vertical_alignment="center")
 with top[0]:
     st.markdown(f'<div class="brand"><b>EN</b>{T("brand")}</div>', unsafe_allow_html=True)
 with top[1]:
@@ -225,15 +284,20 @@ with top[2]:
         c1.markdown(f"**{esc(F('hello', n=ss.user['name']))}**")
         c2.button(T("logout"), on_click=logout, width="stretch")
     else:
-        st.button(T("acc_login"), icon=":material/login:", type="primary", on_click=go, args=(6,), width="stretch")
+        st.button(T("acc_login"), icon=":material/login:", type="primary", on_click=go, args=("account",), width="stretch")
 
+PAGES = pages_for(ss.user)
+NK = navkey()
+if ss.get(NK) not in PAGES and ss.get(NK) is not None:
+    ss[NK] = PAGES[0]
+ss.setdefault(NK, PAGES[0])
 with st.container(key="topnav"):
-    nav = st.segmented_control("nav", options=list(range(7)), key="nav", label_visibility="collapsed",
-                               format_func=lambda i: f"{NAV_ICONS[i]} {T('nav')[i]}")
-if nav is None:
-    nav = ss.last_nav
+    page = st.segmented_control("nav", options=PAGES, key=NK, label_visibility="collapsed",
+                                format_func=lambda p: f"{ICONS[p]} {T('pages')[p]}")
+if page is None:
+    page = ss.get("last_" + NK, PAGES[0])
 else:
-    ss.last_nav = nav
+    ss["last_" + NK] = page
 
 for icon, msg in ss.flash:
     st.toast(msg, icon=icon)
@@ -244,21 +308,33 @@ if db.is_local():
 
 
 # ---------------- games ----------------
-def start_words(c, g, title, kind="vocab", n=8, pid=None):
-    bank = VOCAB[level_of(g)]
+def _mcq_items(rows):
     items = []
-    for en, ar in random.sample(bank, min(n, len(bank))):
-        others = random.sample([x[1] for x in bank if x[1] != ar], 3)
-        opts = others + [ar]
+    for r in rows:
+        opts = [r["a"]] + [w for w in r["w"] if w]
         random.shuffle(opts)
-        items.append((en, ar, opts))
-    ss.game = dict(type="quiz", kind=kind, c=c, g=g, title=title, items=items, i=0, score=0, fb=None, done=False, pid=pid)
+        items.append(dict(q=r["q"], a=r["a"], opts=opts))
+    return items
 
 
-def start_order(c, g, title):
-    items = random.sample(SENTENCES[level_of(g)], len(SENTENCES[level_of(g)]))
-    ss.game = dict(type="order", kind="sent", c=c, g=g, title=title, items=items, i=0, score=0, fb=None, done=False)
-    _order_setup()
+def start_game(g, c, grade, term):
+    if g["gtype"] == "mcq":
+        rows = random.sample(g["questions"], len(g["questions"]))
+        ss.game = dict(type="quiz", kind="vocab", prompt="choose", items=_mcq_items(rows))
+    else:
+        ss.game = dict(type="order", kind="sent", items=random.sample(g["questions"], len(g["questions"])))
+    ss.game.update(c=c, g=grade, term=term, title=g["title"], gid=g["id"], i=0, score=0, fb=None, done=False)
+    if ss.game["type"] == "order":
+        _order_setup()
+
+
+def start_test(c, g, term, title, pid):
+    bank = VOCAB[level_of(g) if c != "gen" else "mid"]
+    rows = []
+    for en, ar in random.sample(bank, min(10, len(bank))):
+        rows.append({"q": en, "a": ar, "w": random.sample([x[1] for x in bank if x[1] != ar], 3)})
+    ss.game = dict(type="quiz", kind="test", prompt="whatmean", items=_mcq_items(rows), c=c, g=g, term=term, title=title,
+                   gid=None, pid=pid, i=0, score=0, fb=None, done=False)
 
 
 def _order_setup():
@@ -290,14 +366,18 @@ def _finish():
 
 def answer(opt):
     gm = ss.game
-    en, ar, _ = gm["items"][gm["i"]]
-    ok = opt == ar
+    it = gm["items"][gm["i"]]
+    ok = opt == it["a"]
     gm["score"] += ok
-    gm["fb"] = (ok, T("right") if ok else F("wrong", a=ar))
+    gm["fb"] = (ok, T("right") if ok else F("wrong", a=it["a"]))
     award(10 if ok else 0, gm["kind"], ok)
     gm["i"] += 1
     if gm["i"] >= len(gm["items"]):
         _finish()
+
+
+def norm(s):
+    return " ".join(s.replace(",", " ").replace(".", " ").replace("?", " ").replace("!", " ").split()).lower()
 
 
 def pick(k):
@@ -305,7 +385,7 @@ def pick(k):
     gm["ans"].append(gm["pool"].pop(k))
     if not gm["pool"]:
         target = gm["items"][gm["i"]]
-        ok = " ".join(w for _, w in gm["ans"]) == target
+        ok = norm(" ".join(w for _, w in gm["ans"])) == norm(target)
         gm["score"] += ok
         gm["fb"] = (ok, T("right") if ok else F("order_close", s=target))
         award(15 if ok else 0, "sent", ok)
@@ -328,21 +408,20 @@ def close_game():
 
 def restart_game():
     gm = ss.game
-    if gm["type"] == "order":
-        start_order(gm["c"], gm["g"], gm["title"])
+    g = next((x for x in db.list_games(gm["c"], gm["g"], gm["term"]) if x["id"] == gm["gid"]), None)
+    if g:
+        start_game(g, gm["c"], gm["g"], gm["term"])
     else:
-        start_words(gm["c"], gm["g"], gm["title"], gm["kind"], len(gm["items"]), None)
+        ss.game = None
 
 
 def render_game():
     gm = ss.game
     with st.container(border=True):
         st.subheader(gm["title"])
-        if not ss.user:
-            st.info(T("guest_prog"), icon=":material/info:")
         n = len(gm["items"])
         if gm["done"]:
-            p = gm["score"] / n
+            p = gm["score"] / n if n else 0
             st.markdown(f"<div class='bigq' style='color:{M};font-size:52px'>{num(gm['score'])} / {num(n)}</div>", unsafe_allow_html=True)
             st.markdown(f"<p class='motiv'>{T('praise')[0 if p == 1 else 1 if p >= .7 else 2 if p >= .4 else 3]}</p>", unsafe_allow_html=True)
             a, b = st.columns(2)
@@ -354,10 +433,11 @@ def render_game():
             (st.success if gm["fb"][0] else st.error)(gm["fb"][1])
         st.progress(gm["i"] / n, text=(F("q_of", a=num(gm["i"] + 1), b=num(n)) if gm["type"] == "quiz" else F("s_of", a=num(gm["i"] + 1), b=num(n))) + "  ·  " + F("score", s=num(gm["score"])))
         if gm["type"] == "quiz":
-            en, ar, opts = gm["items"][gm["i"]]
-            st.markdown(f"<p style='text-align:center;color:#6b5560;margin:0'>{T('whatmean')}</p><div class='bigq'>{esc(en)}</div>", unsafe_allow_html=True)
+            it = gm["items"][gm["i"]]
+            cls = "bigq long" if len(it["q"]) > 18 else "bigq"
+            st.markdown(f"<p style='text-align:center;color:#6b5560;margin:0'>{T(gm['prompt'])}</p><div class='{cls}'>{esc(it['q'])}</div>", unsafe_allow_html=True)
             cols = st.columns(2)
-            for k, o in enumerate(opts):
+            for k, o in enumerate(it["opts"]):
                 cols[k % 2].button(o, key=f"opt{gm['i']}_{k}", on_click=answer, args=(o,), width="stretch")
         else:
             st.markdown(f"<div class='ansrow'>{esc(' '.join(w for _, w in gm['ans'])) or '&nbsp;'}</div>", unsafe_allow_html=True)
@@ -367,6 +447,46 @@ def render_game():
                 cols[k % len(cols)].button(w, key=f"w{gm['i']}_{k}_{len(gm['pool'])}", on_click=pick, args=(k,), width="stretch")
             st.button(T("undo"), icon=":material/undo:", on_click=unpick, disabled=not gm["ans"])
         st.button(T("stop"), on_click=close_game, key="stopgame")
+
+
+def buy_game(g, c, grade, term):
+    db.unlock_game(ss.user["id"], g["id"], g["price"] or 0)
+    if g["gtype"] != "link":
+        start_game(g, c, grade, term)
+
+
+def render_games(c, grade, term):
+    games = db.list_games(c, grade, term)
+    st.caption(F("g_note", p=money(GAME_PRICE)))
+    if not ss.user:
+        st.warning(T("g_login"), icon=":material/lock:")
+    if not games:
+        st.info(T("g_none"), icon=":material/sports_esports:")
+        return
+    owned = db.unlocked_games(ss.user["id"]) if ss.user else set()
+    free = bool(ss.user and ss.user["role"] == "teacher")
+    cols = st.columns(2)
+    for i, g in enumerate(games):
+        with cols[i % 2].container(border=True):
+            st.markdown(f"#### :material/sports_esports: {esc(g['title'])}")
+            parts = [] if g["title"] == D["ar"]["g_types"][g["gtype"]] else [T("g_types")[g["gtype"]]]
+            if g["gtype"] != "link":
+                parts.append(F("g_q", n=num(len(g["questions"]))))
+            sub = " · ".join(parts)
+            have = free or g["id"] in owned or not g["price"]
+            badge = f"<span class='price'>{T('g_owned') if have and not free else money(g['price'] or 0)}</span>"
+            st.markdown(f"{sub} &nbsp; {badge}", unsafe_allow_html=True)
+            k = f"gm{g['id']}"
+            if not ss.user:
+                st.button(T("g_play"), key=k, disabled=True, width="stretch")
+            elif have and g["gtype"] == "link":
+                st.link_button(T("g_open"), g["url"] or "#", icon=":material/open_in_new:", type="primary", width="stretch")
+            elif have:
+                st.button(T("g_play"), key=k, type="primary", on_click=start_game, args=(g, c, grade, term), width="stretch")
+            else:
+                st.button(F("g_buy", p=money(g["price"])), key=k, type="primary", on_click=buy_game, args=(g, c, grade, term),
+                          icon=":material/shopping_cart:", width="stretch")
+    st.caption(T("pay_demo"))
 
 
 # ---------------- pages ----------------
@@ -387,54 +507,68 @@ def page_home():
         st.markdown(f"<h1>{T('hero_h')}</h1><p>{T('hero_p')}</p>", unsafe_allow_html=True)
         st.write("")
         _, a, b, _ = st.columns([1.2, 1, 1, 1.2])
-        a.button(T("start"), type="primary", on_click=go, args=(1,), width="stretch", key="hero_go")
-        b.button(T("nav")[5], on_click=go, args=(5,), width="stretch", key="hero_book")
+        a.button(T("start_free"), type="primary", on_click=go, args=("account",), width="stretch", key="hero_go")
+        b.button(T("pages")["book"], on_click=go, args=("book",), width="stretch", key="hero_book")
     st.markdown("<div class='feat'>" + "".join(f"<div>{FEAT_SVG[i]}<span>{x}</span></div>" for i, x in enumerate(T("feat"))) + "</div>",
                 unsafe_allow_html=True)
     st.markdown(f"<div class='goals'><h2>{T('goals_h')}</h2><p>{T('goals_p')}</p><div class='quote' style='max-width:720px;margin:18px auto;text-align:center;border-inline-start:0;border-top:4px solid {M}'>{D[ss.lang]['quotes'][q]}</div></div>",
                 unsafe_allow_html=True)
     cols = st.columns(3)
-    icons = [":material/menu_book:", ":material/menu_book:", ":material/mic:"]
     for i, (h, ptxt) in enumerate(T("paths")):
         with cols[i].container(border=True):
-            st.markdown(f"<div class='band {'ps' if i == 1 else 'qa'}'></div>", unsafe_allow_html=True)
-            st.markdown(f"### {icons[i]} {h}")
+            st.markdown(f"<div class='miniflag'>{flag_svg(TRACKS[i])}</div>", unsafe_allow_html=True)
+            st.markdown(f"### {h}")
             st.write(ptxt)
-            st.button(T("start"), key=f"path{i}", on_click=go, args=(i + 1,), type="primary", width="stretch")
+            st.button(T("start"), key=f"path{i}", on_click=go, args=(TRACKS[i],), type="primary", width="stretch")
     st.markdown("<div class='chips' style='justify-content:center;margin-top:18px'>" + "".join(f"<span>{x}</span>" for x in T("free")) + "</div>",
                 unsafe_allow_html=True)
 
 
-def page_curriculum(c):
+def term_picker(c, cs):
+    t = st.segmented_control(T("term"), options=[1, 2], default=cs["term"], key=f"{c}_term", format_func=lambda x: T("terms")[x - 1])
+    if t is not None:
+        cs["term"] = t
+    return cs["term"]
+
+
+def page_curriculum(c, locked=False):
     cs = ss.cur[c]
     a, b = st.columns([1.4, 1], gap="large", vertical_alignment="center")
     with a:
-        st.markdown(f"<div class='band {c}'></div>", unsafe_allow_html=True)
         st.title(T(f"{c}_h"))
         st.write(T(f"{c}_p"))
     with b:
         p = img("qatar" if c == "qa" else "jerusalem")
         if p:
             st.image(p, width="stretch")
+        else:
+            st.markdown(f"<div class='flagbox'>{flag_svg(c)}</div>", unsafe_allow_html=True)
 
-    stage = st.segmented_control(T("stage"), options=[0, 1, 2], default=cs["stage"], key=f"{c}_stage",
-                                 format_func=lambda i: T(f"{c}_s")[i])
-    if stage is not None and stage != cs["stage"]:
-        cs["stage"], cs["g"] = stage, STAGES[c][stage][0]
-    grades = STAGES[c][cs["stage"]]
-    if cs["g"] not in grades:
-        cs["g"] = grades[0]
-    g = st.segmented_control(T("grade_pick"), options=grades, default=cs["g"], key=f"{c}_g_{cs['stage']}",
-                             format_func=lambda x: glabel(c, x))
-    if g is not None:
-        cs["g"] = g
-    g = cs["g"]
+    if locked:
+        g = ss.user["grade"] or 1
+        st.markdown(f"<span class='trackchip'>{flag_svg(c)}{esc(glabel(c, g))}</span>", unsafe_allow_html=True)
+        st.write("")
+    else:
+        stage = st.segmented_control(T("stage"), options=[0, 1, 2], default=cs["stage"], key=f"{c}_stage",
+                                     format_func=lambda i: T(f"{c}_s")[i])
+        if stage is not None and stage != cs["stage"]:
+            cs["stage"], cs["g"] = stage, STAGES[c][stage][0]
+        grades = STAGES[c][cs["stage"]]
+        if cs["g"] not in grades:
+            cs["g"] = grades[0]
+        g = st.segmented_control(T("grade_pick"), options=grades, default=cs["g"], key=f"{c}_g_{cs['stage']}",
+                                 format_func=lambda x: glabel(c, x))
+        if g is not None:
+            cs["g"] = g
+        g = cs["g"]
+    term = term_picker(c, cs)
 
     with st.container(border=True):
         h1, h2 = st.columns([2, 1.2], vertical_alignment="center")
-        h1.subheader(glabel(c, g))
-        h2.button(T("book_grade"), icon=":material/event:", type="primary", width="stretch", key=f"bk_{c}",
-                  on_click=go, args=(5,), kwargs=dict(book_track=0 if c == "qa" else 1, book_grade=g))
+        h1.subheader(f"{glabel(c, g)} · {T('terms')[term - 1]}")
+        if not (ss.user and ss.user["role"] == "teacher"):
+            h2.button(T("book_grade"), icon=":material/event:", type="primary", width="stretch", key=f"bk_{c}",
+                      on_click=go, args=("book",), kwargs=dict(book_track=0 if c == "qa" else 1, book_grade=g))
         kicons = [":material/menu_book:", ":material/edit_note:", ":material/replay:", ":material/sports_esports:", ":material/quiz:"]
         k = st.segmented_control("kind", options=list(range(5)), default=cs["kind"], key=f"{c}_kind",
                                  format_func=lambda i: f"{kicons[i]} {T('kinds')[i]}", label_visibility="collapsed")
@@ -442,10 +576,11 @@ def page_curriculum(c):
             cs["kind"] = k
         kind = KINDS[cs["kind"]]
 
-        if ss.game and ss.game["c"] == c and ss.game["g"] == g:
+        gm = ss.game
+        if gm and gm["c"] == c and gm["g"] == g and gm["term"] == term and (kind == "games") == (gm["kind"] != "test"):
             render_game()
         elif kind in ("notes", "books", "review"):
-            files = db.list_materials(c, g, kind)
+            files = db.list_materials(c, g, kind, term)
             if not files:
                 st.info(T("no_files"), icon=":material/folder_open:")
             for f in files:
@@ -458,13 +593,7 @@ def page_curriculum(c):
                     else:
                         y.caption(T("files_login"))
         elif kind == "games":
-            cols = st.columns(2)
-            for i, (title, desc) in enumerate(T("games")):
-                with cols[i].container(border=True):
-                    st.markdown(f"#### :material/sports_esports: {title}")
-                    st.write(desc)
-                    fn = start_words if i == 0 else start_order
-                    st.button(T("play"), key=f"g{c}{i}", type="primary", on_click=fn, args=(c, g, title), width="stretch")
+            render_games(c, g, term)
         else:
             st.caption(T("tests_note"))
             if not ss.user:
@@ -475,14 +604,15 @@ def page_curriculum(c):
                     st.markdown(f"#### :material/quiz: {title}")
                     st.write(f"{desc} · **{money(TEST_PRICE)}**")
                     if st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user, width="stretch"):
-                        pid = db.add_purchase(ss.user["id"], c, g, title, TEST_PRICE)
-                        start_words(c, g, title, kind="test", n=10, pid=pid)
+                        name = f"{title} · {T('terms')[term - 1]}"
+                        pid = db.add_purchase(ss.user["id"], c, g, name, TEST_PRICE)
+                        start_test(c, g, term, name, pid)
                         st.rerun()
             st.caption(T("pay_demo"))
     st.markdown(f"<p class='motiv'>{T(c + '_m')}</p>", unsafe_allow_html=True)
 
 
-def page_general():
+def page_general(locked=False):
     a, b = st.columns([1.4, 1], gap="large", vertical_alignment="center")
     with a:
         st.title(T("gen_h"))
@@ -491,6 +621,8 @@ def page_general():
         p = img("online")
         if p:
             st.image(p, width="stretch")
+    if locked and "gen_lvl_w" not in ss:
+        ss.gen_lvl = (ss.user["grade"] or 2) - 1
     l, r = st.columns(2, gap="large")
     with l.container(border=True):
         st.subheader(T("gen_q1"))
@@ -508,8 +640,18 @@ def page_general():
         for i in sk:
             st.markdown(f":material/check_circle: {T('tips')[i]}")
         st.caption(T("plan_note"))
-        st.button(T("gen_book"), icon=":material/event:", type="primary", width="stretch",
-                  on_click=go, args=(5,), kwargs=dict(book_track=2, book_grade=LEVELS[ss.gen_lvl]))
+        if not (ss.user and ss.user["role"] == "teacher"):
+            st.button(T("gen_book"), icon=":material/event:", type="primary", width="stretch",
+                      on_click=go, args=("book",), kwargs=dict(book_track=2, book_grade=LEVELS[ss.gen_lvl]))
+    if locked or (ss.user and ss.user["role"] == "teacher"):
+        lvl = ss.gen_lvl + 1
+        with st.container(border=True):
+            st.subheader(f":material/sports_esports: {T('kinds')[3]} · {LEVELS[lvl - 1]}")
+            gm = ss.game
+            if gm and gm["c"] == "gen" and gm["g"] == lvl:
+                render_game()
+            else:
+                render_games("gen", lvl, 1)
     st.markdown(f"<p class='motiv'>{T('gen_m')}</p>", unsafe_allow_html=True)
 
 
@@ -519,11 +661,7 @@ def reset_prog():
         db.reset_progress(ss.user["id"])
 
 
-def page_progress():
-    st.title(T("pr_h"))
-    st.write(T("pr_p"))
-    if not ss.user:
-        st.info(T("guest_prog"), icon=":material/info:")
+def render_progress():
     P = ss.prog
     r = rank_of(P["xp"])
     R = T("ranks")
@@ -554,18 +692,81 @@ def page_progress():
         have = badges()
         st.markdown("".join(f"<span class='badge {'on' if i in have else ''}'>{b}</span>" for i, b in enumerate(T("bdg"))), unsafe_allow_html=True)
         tip = T("pr_tip")[0 if P["xp"] == 0 else 1 if r < 1 else 2 if r < 3 else 3]
-        st.markdown(f"<p style='font:700 19px Cairo;color:{M};margin-top:14px'>{tip}</p>", unsafe_allow_html=True)
+        st.markdown(f"<p style='font:700 19px {FONT};color:{M};margin-top:14px'>{tip}</p>", unsafe_allow_html=True)
         st.button(T("pr_reset"), on_click=reset_prog, type="tertiary")
+
+
+def doha_now():
+    return datetime.now(ZoneInfo("Asia/Qatar")).replace(tzinfo=None)
+
+
+def my_live():
+    u = ss.user
+    return db.list_live(doha_now() - timedelta(hours=2), u.get("track") or "gen", u.get("grade") or 0)
+
+
+def lesson_card(ls, key):
+    with st.container(border=True):
+        x, y = st.columns([3, 1.2], vertical_alignment="center")
+        t = ls["starts_at"]
+        x.markdown(f"**:material/videocam: {esc(ls['title'])}**  \n{F('lv_when', d=num(t.strftime('%Y-%m-%d')), t=num(t.strftime('%H:%M')))}")
+        y.link_button(T("lv_join"), ls["url"], icon=":material/open_in_new:", type="primary", width="stretch")
+
+
+def page_dash():
+    u = ss.user
+    st.title(F("hello", n=u["name"]))
+    st.write(T("welcome_s"))
+    if u.get("track"):
+        st.markdown(f"<span class='trackchip'>{flag_svg(u['track'])}{esc(track_label(u))}</span>", unsafe_allow_html=True)
+    lessons = my_live()
+    if lessons:
+        st.subheader(f":material/videocam: {T('lv_next')}")
+        lesson_card(lessons[0], "dash")
+    st.write("")
+    a, b, c = st.columns(3)
+    a.button(T("pages")["mine"], icon=":material/menu_book:", on_click=go, args=("mine",), type="primary", width="stretch")
+    b.button(T("pages")["live"], icon=":material/videocam:", on_click=go, args=("live",), width="stretch")
+    c.button(T("pages")["book"], icon=":material/event:", on_click=go, args=("book",), width="stretch")
+    st.header(T("pr_h"))
+    st.write(T("pr_p"))
+    render_progress()
+
+
+def page_mine():
+    u = ss.user
+    if not u.get("track"):
+        st.info(T("need_track"), icon=":material/info:")
+        track_form()
+        return
+    if u["track"] == "gen":
+        page_general(locked=True)
+    else:
+        page_curriculum(u["track"], locked=True)
+
+
+def page_live():
+    st.title(T("lv_h"))
+    st.write(T("lv_p"))
+    lessons = my_live()
+    if not lessons:
+        st.info(T("lv_none"), icon=":material/videocam_off:")
+    for ls in lessons:
+        lesson_card(ls, "live")
 
 
 def page_booking():
     l, r = st.columns([1, 1.3], gap="large")
     with l.container(border=True):
         st.title(T("bk_h"))
-        st.markdown(f"<div style='font:800 52px Cairo;color:{M}'>{money(HOUR_PRICE)}</div>", unsafe_allow_html=True)
+        st.markdown(f"<div style='font:800 52px {FONT};color:{M}'>{money(HOUR_PRICE)}</div>", unsafe_allow_html=True)
         st.write(T("bk_sub"))
         st.markdown(f"<p class='motiv' style='text-align:start'>{T('bk_m')}</p>", unsafe_allow_html=True)
     with r:
+        u = ss.user
+        if u and u.get("track") and "bk_track_w" not in ss:
+            ss.book_track = TRACKS.index(u["track"])
+            ss.book_grade = LEVELS[(u["grade"] or 1) - 1] if u["track"] == "gen" else u["grade"]
         track = st.segmented_control(T("f_track"), options=[0, 1, 2], default=ss.book_track, key="bk_track_w",
                                      format_func=lambda i: T("tracks")[i])
         if track is not None:
@@ -579,11 +780,11 @@ def page_booking():
             gfmt = lambda x: glabel("qa" if tr == 0 else "ps", x)
         gidx = gopts.index(ss.book_grade) if ss.book_grade in gopts else 0
         hours = st.select_slider(T("f_hours"), options=[1, 2, 3, 4], value=1, format_func=num)
-        st.markdown(f"**{T('f_total')}:** <span style='font:800 24px Cairo;color:{M}'>{money(HOUR_PRICE * hours)}</span>", unsafe_allow_html=True)
+        st.markdown(f"**{T('f_total')}:** <span style='font:800 24px {FONT};color:{M}'>{money(HOUR_PRICE * hours)}</span>", unsafe_allow_html=True)
         tfmt = lambda h: f"{num(h if h <= 12 else h - 12)}:{num('00')} {T('am') if h < 12 else T('pm')}"
         with st.form("booking", clear_on_submit=True):
             a, b = st.columns(2)
-            name = a.text_input(T("f_name"), value=ss.user["name"] if ss.user and ss.user["role"] == "student" else "")
+            name = a.text_input(T("f_name"), value=u["name"] if u and u["role"] == "student" else "")
             phone = b.text_input(T("f_phone"))
             grade = st.selectbox(T("f_grade"), gopts, index=gidx, format_func=gfmt)
             c, d = st.columns(2)
@@ -593,7 +794,7 @@ def page_booking():
                 if not name.strip() or not phone.strip():
                     st.error(T("f_err"))
                 else:
-                    db.add_booking(user_id=ss.user["id"] if ss.user else None, name=name.strip(), phone=phone.strip(),
+                    db.add_booking(user_id=u["id"] if u else None, name=name.strip(), phone=phone.strip(),
                                    track=D["ar"]["tracks"][tr], grade=str(gfmt(grade)), lesson_date=day, lesson_time=f"{tm:02d}:00",
                                    hours=hours, amount=HOUR_PRICE * hours)
                     st.success(F("f_ok", n=name, d=day.isoformat(), t=tfmt(tm), p=money(HOUR_PRICE * hours)))
@@ -610,6 +811,34 @@ def teacher_code():
     return code
 
 
+def track_inputs(prefix, track=None, grade=None):
+    """Track + grade pickers (outside forms, so the grade list follows the track)."""
+    tr = st.segmented_control(T("r_track"), options=TRACKS, default=track or "qa", key=f"{prefix}_track",
+                              format_func=lambda t: T("tracks3")[TRACKS.index(t)]) or (track or "qa")
+    if tr == "gen":
+        opts, label = list(range(1, 6)), T("r_level")
+    else:
+        opts, label = list(range(1, 13)), T("r_grade")
+    idx = opts.index(grade) if grade in opts else 0
+    g = st.selectbox(label, opts, index=idx, format_func=lambda x: glabel(tr, x), key=f"{prefix}_grade_{tr}")
+    return tr, g
+
+
+def track_form():
+    u = ss.user
+    with st.container(border=True):
+        st.subheader(f":material/school: {T('change_track')}")
+        st.caption(T("change_help"))
+        tr, g = track_inputs("me", u.get("track"), u.get("grade"))
+        if st.button(T("save"), type="primary", icon=":material/save:", key="save_track"):
+            ss.user = db.set_track(u["id"], tr, g)
+            ss.game = None
+            ss.pop("gen_lvl_w", None)
+            ss.pop("bk_track_w", None)
+            ss.flash.append(("✅", T("saved")))
+            st.rerun()
+
+
 def page_account():
     if not ss.user:
         l, r = st.columns(2, gap="large")
@@ -621,8 +850,8 @@ def page_account():
                 if st.form_submit_button(T("l_btn"), type="primary", width="stretch"):
                     u = db.login(em, pw)
                     if u:
-                        ss.user = u
                         ss.prog = db.load_progress(u["id"])
+                        sign_in(u)
                         st.rerun()
                     else:
                         st.error(T("l_bad"))
@@ -630,6 +859,7 @@ def page_account():
             st.subheader(f":material/person_add: {T('acc_reg')}")
             role = st.segmented_control(T("role"), options=["student", "teacher"], default="student", key="reg_role",
                                         format_func=T) or "student"
+            tr, g = track_inputs("reg") if role == "student" else (None, None)
             with st.form("register"):
                 nm = st.text_input(T("l_name"))
                 em = st.text_input(T("l_mail"))
@@ -643,33 +873,144 @@ def page_account():
                     elif role == "teacher" and (not teacher_code() or code != teacher_code()):
                         st.error(T("r_code"))
                     else:
-                        u = db.create_user(nm, em, pw, role)
+                        u = db.create_user(nm, em, pw, role, tr, g)
                         if not u:
                             st.error(T("r_exists"))
                         else:
-                            # keep guest points earned before signing up
-                            guest = ss.prog
-                            ss.user = u
-                            if guest["xp"]:
-                                db.save_progress(u["id"], guest)
                             ss.prog = db.load_progress(u["id"])
+                            sign_in(u)
                             st.rerun()
         return
 
     u = ss.user
     st.title(F("hello", n=u["name"]))
     st.write(T("welcome_t" if u["role"] == "teacher" else "welcome_s"))
-    if u["role"] != "teacher":
-        st.button(T("nav")[4], icon=":material/bar_chart:", on_click=go, args=(4,), type="primary")
-        return
+    if u["role"] == "student":
+        track_form()
+    else:
+        st.button(T("pages")["tdash"], icon=":material/dashboard:", on_click=go, args=("tdash",), type="primary")
 
-    st.header(f":material/dashboard: {T('dash')}")
+
+def cur_name(c):
+    return {"qa": T("cur_qa"), "ps": T("cur_ps"), "gen": T("cur_gen"), "all": T("all_cur")}[c]
+
+
+def clean(x):
+    if x is None or (isinstance(x, float) and x != x):
+        return ""
+    return str(x).strip()
+
+
+def games_editor():
+    a, b, c = st.columns(3)
+    cur = a.selectbox(T("d_cur"), TRACKS, format_func=cur_name, key="ge_cur")
+    grade = b.selectbox(T("r_level") if cur == "gen" else T("grade_pick"), list(range(1, 6 if cur == "gen" else 13)),
+                        format_func=lambda x: glabel(cur, x), key=f"ge_grade_{cur}")
+    term = 1 if cur == "gen" else c.selectbox(T("term"), [1, 2], format_func=lambda x: T("terms")[x - 1], key="ge_term")
+    games = db.list_games(cur, grade, term, only_active=False)
+    byid = {g["id"]: g for g in games}
+    selkey = f"ge_sel_{cur}_{grade}_{term}"
+    if "ge_after" in ss:
+        ss[selkey] = ss.pop("ge_after")
+    if ss.get(selkey) not in ["new", *byid]:
+        ss.pop(selkey, None)
+    sel = st.selectbox(T("ge_pick"), [*byid, "new"], key=selkey,
+                       format_func=lambda x: T("ge_new") if x == "new" else byid[x]["title"] if byid[x]["title"] == D["ar"]["g_types"][byid[x]["gtype"]]
+                       else f"{byid[x]['title']} · {T('g_types')[byid[x]['gtype']]}")
+    g = byid.get(sel)
+    k = f"{selkey}_{sel}_{ss.ge_ver}"
+    with st.container(border=True):
+        x, y, z = st.columns([2, 1, 1], vertical_alignment="bottom")
+        title = x.text_input(T("ge_title"), value=g["title"] if g else "", key="t" + k)
+        price = y.number_input(T("ge_price"), min_value=0, max_value=100, value=int(g["price"] if g and g["price"] is not None else GAME_PRICE), key="p" + k)
+        active = z.toggle(T("ge_active"), value=bool(g["active"]) if g else True, key="a" + k)
+        gtype = st.segmented_control(T("ge_type"), options=["mcq", "order", "link"], default=g["gtype"] if g else "mcq",
+                                     format_func=lambda t: T("g_types")[t], key="y" + k) or "mcq"
+        qs, url = [], None
+        if gtype == "mcq":
+            st.caption(T("ge_help_mcq"))
+            cols = [T("ge_q"), T("ge_a"), F("ge_w", n=num(1)), F("ge_w", n=num(2)), F("ge_w", n=num(3))]
+            src = g["questions"] if g and g["gtype"] == "mcq" else []
+            df = pd.DataFrame([[r["q"], r["a"], *(r["w"] + ["", "", ""])[:3]] for r in src], columns=cols).astype("object")
+            ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key="e" + k,
+                                column_config={cc: st.column_config.TextColumn(cc) for cc in cols})
+            for _, row in ed.iterrows():
+                vals = [clean(v) for v in row.tolist()]
+                if vals[0] and vals[1] and any(vals[2:]):
+                    qs.append({"q": vals[0], "a": vals[1], "w": [v for v in vals[2:] if v]})
+        elif gtype == "order":
+            st.caption(T("ge_help_order"))
+            src = g["questions"] if g and g["gtype"] == "order" else []
+            df = pd.DataFrame({T("ge_s"): src}, dtype="object")
+            ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key="e" + k,
+                                column_config={T("ge_s"): st.column_config.TextColumn(T("ge_s"))})
+            qs = [clean(v) for v in ed[T("ge_s")].tolist() if len(clean(v).split()) >= 2]
+        else:
+            st.caption(T("ge_help_link"))
+            url = st.text_input(T("ge_url"), value=(g["url"] or "") if g else "", key="u" + k).strip()
+        s1, s2 = st.columns(2)
+        if s1.button(T("ge_save"), type="primary", icon=":material/save:", key="s" + k, width="stretch"):
+            if not title.strip() or (gtype != "link" and not qs):
+                st.error(T("ge_err"))
+            elif gtype == "link" and not url.startswith("https://"):
+                st.error(T("ge_err_url"))
+            else:
+                gid = db.save_game(g["id"] if g else None, curriculum=cur, grade=grade, term=term, title=title.strip(), gtype=gtype,
+                                   questions=qs if gtype != "link" else [], url=url, price=int(price), active=active)
+                ss.ge_after = gid
+                ss.ge_ver += 1
+                ss.flash.append(("✅", T("ge_saved")))
+                st.rerun()
+        if g and s2.button(T("ge_del"), icon=":material/delete:", key="d" + k, width="stretch"):
+            db.delete_game(g["id"])
+            ss.ge_after = "new"
+            ss.ge_ver += 1
+            ss.flash.append(("🗑️", T("ge_deleted")))
+            st.rerun()
+
+
+def live_editor():
+    st.markdown(T("lv_tip"))
+    a, b = st.columns(2)
+    cur = a.selectbox(T("lv_for"), ["all", *TRACKS], format_func=cur_name, key="lv_cur")
+    gopts = [0] + (list(range(1, 6)) if cur == "gen" else list(range(1, 13)) if cur != "all" else [])
+    grade = b.selectbox(T("lv_grade"), gopts, format_func=lambda x: T("lv_all") if x == 0 else glabel(cur, x), key=f"lv_grade_{cur}")
+    with st.form("live", clear_on_submit=True):
+        title = st.text_input(T("lv_title"))
+        c, d = st.columns(2)
+        day = c.date_input(T("lv_date"), min_value=date.today(), value=date.today())
+        tm = d.time_input(T("lv_time"), value=time(18, 0), step=900)
+        url = st.text_input(T("lv_url")).strip()
+        if st.form_submit_button(T("lv_add"), type="primary", icon=":material/add:"):
+            if not title.strip():
+                st.error(T("r_fill"))
+            else:
+                if not url.startswith("https://"):
+                    url = f"https://meet.jit.si/EnglishLadder-{secrets.token_hex(5)}"
+                db.add_live(title=title.strip(), curriculum=cur, grade=grade, starts_at=datetime.combine(day, tm), url=url)
+                st.success(T("lv_added"))
+    st.subheader(T("lv_upcoming"))
+    rows = db.list_live(doha_now() - timedelta(hours=2))
+    if not rows:
+        st.info(T("d_none"))
+    for ls in rows:
+        x, y, z = st.columns([3, 1, .6], vertical_alignment="center")
+        t = ls["starts_at"]
+        who = cur_name(ls["curriculum"]) + ("" if not ls["grade"] else " · " + glabel(ls["curriculum"], ls["grade"]))
+        x.markdown(f"**{esc(ls['title'])}** · {who}  \n{F('lv_when', d=num(t.strftime('%Y-%m-%d')), t=num(t.strftime('%H:%M')))}")
+        y.link_button(T("lv_join"), ls["url"], icon=":material/open_in_new:", width="stretch")
+        z.button("", key=f"dlv{ls['id']}", on_click=db.delete_live, args=(ls["id"],), icon=":material/delete:")
+
+
+def page_teacher():
+    u = ss.user
+    st.title(f":material/dashboard: {T('dash')}")
     n, income, studs = db.purchase_stats()
     m = st.columns(3)
     m[0].metric(T("d_n_tests"), num(n))
     m[1].metric(T("d_income"), money(income))
     m[2].metric(T("d_students"), num(studs))
-    tb, tu, tf = st.tabs([T("d_book"), T("d_up"), T("d_files")])
+    tb, tl, tg, tu, tf = st.tabs([T("d_book"), T("d_live"), T("d_games"), T("d_up"), T("d_files")])
     with tb:
         rows = db.list_bookings()
         if not rows:
@@ -681,18 +1022,23 @@ def page_account():
                                 T("f_hours"): r["hours"], T("f_total"): r["amount"], T("d_status"): stmap.get(r["status"], r["status"])} for r in rows])
             ed = st.data_editor(df, hide_index=True, disabled=[c for c in df.columns if c != T("d_status")], width="stretch",
                                 column_config={T("d_status"): st.column_config.SelectboxColumn(options=list(stmap.values()), required=True)})
-            if st.button(":material/save:", key="savebk"):
+            if st.button(T("save"), icon=":material/save:", key="savebk"):
                 inv = {v: k for k, v in stmap.items()}
                 for (_, a), (_, b) in zip(df.iterrows(), ed.iterrows()):
                     if a[T("d_status")] != b[T("d_status")]:
                         db.set_booking_status(int(a["id"]), inv[b[T("d_status")]])
                 st.rerun()
+    with tl:
+        live_editor()
+    with tg:
+        games_editor()
     with tu:
         with st.form("upload", clear_on_submit=True):
-            a, b, c = st.columns(3)
-            cur = a.selectbox(T("d_cur"), ["qa", "ps"], format_func=lambda x: T("cur_" + x))
+            a, b, c, d = st.columns(4)
+            cur = a.selectbox(T("d_cur"), ["qa", "ps"], format_func=cur_name)
             grade = b.selectbox(T("grade_pick"), list(range(1, 13)), format_func=num)
-            kind = c.selectbox(T("d_kind"), ["notes", "books", "review"], format_func=lambda k: T("kinds")[KINDS.index(k)])
+            term = c.selectbox(T("term"), [1, 2], format_func=lambda x: T("terms")[x - 1])
+            kind = d.selectbox(T("d_kind"), ["notes", "books", "review"], format_func=lambda k: T("kinds")[KINDS.index(k)])
             title = st.text_input(T("d_title"))
             desc = st.text_input(T("d_desc"))
             up = st.file_uploader(T("d_file"), type=["pdf", "png", "jpg", "jpeg", "docx", "doc", "pptx"])
@@ -702,7 +1048,7 @@ def page_account():
                 elif up.size > 8 * 1024 * 1024:
                     st.error(T("d_big"))
                 else:
-                    db.add_material(curriculum=cur, grade=grade, kind=kind, title=title.strip(), description=desc.strip(),
+                    db.add_material(curriculum=cur, grade=grade, term=term, kind=kind, title=title.strip(), description=desc.strip(),
                                     filename=up.name, mime=up.type or "application/octet-stream", data=up.getvalue(), uploaded_by=u["id"])
                     st.success(T("d_upok"))
     with tf:
@@ -711,12 +1057,14 @@ def page_account():
             st.info(T("d_none"))
         for f in files:
             x, y = st.columns([4, 1], vertical_alignment="center")
-            x.markdown(f"**{esc(f['title'])}** · {T('cur_' + f['curriculum'])} · {gname(f['grade'])} · {T('kinds')[KINDS.index(f['kind'])]}  \n{esc(f['filename'])}")
+            x.markdown(f"**{esc(f['title'])}** · {cur_name(f['curriculum'])} · {gname(f['grade'])} · {T('terms')[(f['term'] or 1) - 1]} · "
+                       f"{T('kinds')[KINDS.index(f['kind'])]}  \n{esc(f['filename'])}")
             y.button(T("d_del"), key=f"del{f['id']}", on_click=db.delete_material, args=(f["id"],), icon=":material/delete:")
 
 
-PAGES = [page_home, lambda: page_curriculum("qa"), lambda: page_curriculum("ps"), page_general, page_progress, page_booking, page_account]
+ROUTES = {"home": page_home, "qa": lambda: page_curriculum("qa"), "ps": lambda: page_curriculum("ps"), "gen": page_general,
+          "book": page_booking, "account": page_account, "dash": page_dash, "mine": page_mine, "live": page_live, "tdash": page_teacher}
 st.write("")
-PAGES[nav]()
+ROUTES[page]()
 st.divider()
 st.caption(T("ft"))

@@ -151,3 +151,131 @@ SENTENCES = {
 
 def level_of(grade):
     return "low" if grade <= 4 else "mid" if grade <= 8 else "high"
+
+
+# ---------------- v2: accounts per track, terms, editable games, live lessons ----------------
+GAME_PRICE = 2
+
+D["ar"].update({
+ "pages": {"home": "الرئيسية", "qa": "المنهاج القطري", "ps": "المنهاج الفلسطيني", "gen": "محادثة أونلاين", "book": "احجز حصة",
+           "account": "حسابي", "dash": "لوحتي", "mine": "منهاجي", "live": "الحصص المباشرة", "tdash": "لوحة المعلم"},
+ "free": ["التسجيل مجاني", "اللعبة التعليمية ٢ ر.ق", "حصة أونلاين ١٠٠ ر.ق / ساعة"],
+ "term": "الفصل الدراسي", "terms": ["الفصل الأول", "الفصل الثاني"],
+ "r_track": "ماذا تريد أن تدرس؟", "tracks3": ["المنهاج القطري", "المنهاج الفلسطيني", "تعلّم الإنجليزية (محادثة)"],
+ "r_grade": "صفّك", "r_level": "مستواك",
+ "my_track": "مسارك", "save": "حفظ", "saved": "تم الحفظ.", "change_track": "مساري وصفّي",
+ "change_help": "يظهر لك في الموقع محتوى مسارك وصفّك فقط. يمكنك تغييرهما من هنا في أي وقت.",
+ "need_track": "اختر مسارك وصفّك أولًا، ليظهر لك محتواك.",
+ "choose": "اختر الإجابة الصحيحة",
+ "g_types": {"mcq": "اختر الإجابة الصحيحة", "order": "رتّب الجملة", "link": "لعبة خارجية"},
+ "g_buy": "اشترِ والعب · {p}", "g_play": "العب", "g_open": "افتح اللعبة", "g_owned": "مفتوحة لك",
+ "g_login": "سجّل دخولك لتلعب. تدفع ثمن اللعبة مرة واحدة، وتلعبها بعدها متى شئت.",
+ "g_note": "سعر اللعبة {p}، تدفعه مرة واحدة وتلعبها بعدها متى شئت. كل إجابة صحيحة ترفع نقاطك.",
+ "g_none": "لا توجد ألعاب لهذا الفصل بعد.", "g_q": "{n} أسئلة",
+ "sk": ["اختر الإجابة", "ترتيب الجمل", "الاختبارات"],
+ "d_games": "الألعاب", "ge_new": "＋ لعبة جديدة", "ge_pick": "اختر لعبة لتعديلها", "ge_title": "اسم اللعبة", "ge_type": "نوع اللعبة",
+ "ge_price": "السعر (ر.ق)", "ge_active": "ظاهرة للطلاب", "ge_url": "رابط اللعبة (مثل Wordwall أو Kahoot أو Quizizz)",
+ "ge_q": "السؤال", "ge_a": "الإجابة الصحيحة", "ge_w": "خيار خاطئ {n}", "ge_s": "الجملة الصحيحة",
+ "ge_save": "حفظ اللعبة", "ge_del": "حذف اللعبة", "ge_saved": "تم حفظ اللعبة.", "ge_deleted": "تم حذف اللعبة.",
+ "ge_help_mcq": "كل صف سؤال: اكتب السؤال والإجابة الصحيحة وثلاثة خيارات خاطئة. يخلط الموقع الخيارات للطالب. لإضافة سؤال اكتب في الصف الفارغ الأخير، ولحذف سؤال حدّده واضغط سلة المهملات.",
+ "ge_help_order": "اكتب كل جملة صحيحة في صف. يبعثر الموقع كلماتها للطالب ليرتّبها.",
+ "ge_help_link": "انسخ رابط اللعبة من الموقع الذي صمّمتها فيه، والصقه هنا. يفتحها الطالب في صفحة جديدة بعد الدفع.",
+ "ge_err": "أكمل اسم اللعبة وسؤالًا واحدًا على الأقل.", "ge_err_url": "أكمل اسم اللعبة ورابطًا يبدأ بـ https://",
+ "lv_h": "الحصص المباشرة", "lv_p": "حصص جماعية مباشرة مع المعلم بالصوت والصورة ومشاركة الشاشة. ترفع يدك، ويسمح لك المعلم بالكلام.",
+ "lv_none": "لا توجد حصص مباشرة قادمة لك الآن. سيظهر هنا موعد أي حصة يضيفها المعلم.", "lv_join": "انضم للحصة",
+ "lv_when": "{d} · {t} بتوقيت الدوحة", "lv_next": "حصتك المباشرة القادمة",
+ "lv_title": "عنوان الحصة", "lv_for": "لطلاب", "lv_grade": "الصف / المستوى", "lv_all": "الكل", "lv_date": "التاريخ", "lv_time": "الوقت (بتوقيت الدوحة)",
+ "lv_url": "رابط Zoom أو Google Meet (اتركه فارغًا لينشئ الموقع رابط Jitsi مجانيًا)", "lv_add": "إضافة الحصة", "lv_added": "تمت إضافة الحصة، وتظهر الآن للطلاب.",
+ "lv_upcoming": "الحصص القادمة", "d_live": "الحصص المباشرة",
+ "lv_tip": "**طريقة إدارة الحصة في Jitsi:** ادخل الرابط قبل الطلاب، وسجّل الدخول عندما يطلب منك Jitsi ذلك لتصبح المشرف. من زر **⋯** ثم **إعدادات الأمان** فعّل «كتم صوت الجميع عند الدخول». شارك الشاشة من زر مشاركة الشاشة، واختر «مشاركة الصوت» ليسمع الطلاب صوت الفيديو. عندما يرفع طالب يده، اسمح له بفتح الميكروفون.",
+ "d_income": "الدخل (اختبارات وألعاب)", "d_n_tests": "مبيعات (اختبارات وألعاب)",
+ "all_cur": "كل المسارات", "cur_gen": "محادثة",
+ "start_free": "سجّل مجانًا",
+})
+D["en"].update({
+ "pages": {"home": "Home", "qa": "Qatari curriculum", "ps": "Palestinian curriculum", "gen": "Online conversation", "book": "Book a lesson",
+           "account": "My account", "dash": "My dashboard", "mine": "My curriculum", "live": "Live lessons", "tdash": "Teacher dashboard"},
+ "free": ["Free sign-up", "Learning games QAR 2", "Online lesson QAR 100 / hour"],
+ "term": "Term", "terms": ["Term 1", "Term 2"],
+ "r_track": "What do you want to study?", "tracks3": ["Qatari curriculum", "Palestinian curriculum", "Learn English (conversation)"],
+ "r_grade": "Your grade", "r_level": "Your level",
+ "my_track": "Your track", "save": "Save", "saved": "Saved.", "change_track": "My track & grade",
+ "change_help": "You only see the content of your track and grade. You can change them here anytime.",
+ "need_track": "Choose your track and grade first to see your content.",
+ "choose": "Choose the correct answer",
+ "g_types": {"mcq": "Choose the correct answer", "order": "Order the sentence", "link": "External game"},
+ "g_buy": "Buy & play · {p}", "g_play": "Play", "g_open": "Open the game", "g_owned": "Unlocked",
+ "g_login": "Log in to play. You pay for a game once, then play it as often as you like.",
+ "g_note": "Each game costs {p}, paid once, then play it anytime. Every right answer raises your points.",
+ "g_none": "No games for this term yet.", "g_q": "{n} questions",
+ "sk": ["Multiple choice", "Sentence order", "Tests"],
+ "d_games": "Games", "ge_new": "+ New game", "ge_pick": "Pick a game to edit", "ge_title": "Game name", "ge_type": "Game type",
+ "ge_price": "Price (QAR)", "ge_active": "Visible to students", "ge_url": "Game link (e.g. Wordwall, Kahoot or Quizizz)",
+ "ge_q": "Question", "ge_a": "Correct answer", "ge_w": "Wrong option {n}", "ge_s": "Correct sentence",
+ "ge_save": "Save game", "ge_del": "Delete game", "ge_saved": "Game saved.", "ge_deleted": "Game deleted.",
+ "ge_help_mcq": "One question per row: the question, the right answer and three wrong options. Options are shuffled for students. Type in the last empty row to add; select a row and press the bin to delete.",
+ "ge_help_order": "One correct sentence per row. Its words are shuffled for the student to order.",
+ "ge_help_link": "Paste the link of a game you built on another site. Students open it in a new tab after paying.",
+ "ge_err": "Fill in the game name and at least one question.", "ge_err_url": "Fill in the game name and a link starting with https://",
+ "lv_h": "Live lessons", "lv_p": "Live group lessons with the teacher: audio, video and screen sharing. Raise your hand and the teacher lets you speak.",
+ "lv_none": "No upcoming live lessons for you right now. Any lesson the teacher adds appears here.", "lv_join": "Join the lesson",
+ "lv_when": "{d} · {t} Doha time", "lv_next": "Your next live lesson",
+ "lv_title": "Lesson title", "lv_for": "For students of", "lv_grade": "Grade / level", "lv_all": "All", "lv_date": "Date", "lv_time": "Time (Doha)",
+ "lv_url": "Zoom or Google Meet link (leave empty to create a free Jitsi link)", "lv_add": "Add lesson", "lv_added": "Lesson added; students can see it now.",
+ "lv_upcoming": "Upcoming lessons", "d_live": "Live lessons",
+ "lv_tip": "**Running the lesson in Jitsi:** open the link before the students and sign in when Jitsi asks, so you become the moderator. In **⋯** → **Security options** turn on “Everyone starts muted”. Share your screen and tick “Share audio” so students hear videos. When a student raises a hand, allow them to unmute.",
+ "d_income": "Income (tests & games)", "d_n_tests": "Sales (tests & games)",
+ "all_cur": "All tracks", "cur_gen": "Conversation",
+ "start_free": "Sign up free",
+})
+
+TRACKS = ["qa", "ps", "gen"]
+
+
+def q(qs, a, *w):
+    return {"q": qs, "a": a, "w": list(w)}
+
+
+# Starter games written for the site; the teacher edits them from the dashboard.
+SEED = {
+ ("low", 1): {
+  "mcq": [q("What colour is the sun?", "yellow", "blue", "green", "black"), q("A cat says ___.", "meow", "woof", "moo", "quack"),
+          q("1 + 2 = ___", "three", "two", "four", "five"), q("I ___ a student.", "am", "is", "are", "be"),
+          q("This is ___ apple.", "an", "a", "two", "these"), q("Which one is a fruit?", "banana", "chair", "pen", "bus"),
+          q("We say “Good ___” in the morning.", "morning", "night", "evening", "bye"), q("We write with a ___.", "pencil", "shoe", "cup", "bed")],
+  "order": ["I like red apples", "This is my school bag", "The cat is on the bed", "We play in the park", "My father is a doctor", "I can see a big bird"]},
+ ("low", 2): {
+  "mcq": [q("She ___ my sister.", "is", "am", "are", "be"), q("How many legs does a bird have?", "two", "four", "six", "eight"),
+          q("Which word is an animal?", "lion", "table", "window", "milk"), q("I have two ___.", "hands", "hand", "handes", "a hand"),
+          q("The opposite of big is ___.", "small", "tall", "long", "happy"), q("They ___ playing football.", "are", "is", "am", "be"),
+          q("We sleep in the ___.", "bedroom", "kitchen", "garden", "classroom"), q("Which day comes after Monday?", "Tuesday", "Sunday", "Friday", "Thursday")],
+  "order": ["She has a new pencil", "They are in the garden", "I go to school by bus", "My brother likes football", "It is sunny today", "We eat lunch at home"]},
+ ("mid", 1): {
+  "mcq": [q("She ___ to school every day.", "goes", "go", "going", "gone"), q("Yesterday we ___ a film.", "watched", "watch", "watching", "watches"),
+          q("The plural of “child” is ___.", "children", "childs", "childes", "childrens"), q("There ___ some milk in the fridge.", "is", "are", "be", "am"),
+          q("He is ___ than his brother.", "taller", "tall", "tallest", "more tall"), q("Choose the right word: a ___ of water", "glass", "slice", "pair", "loaf"),
+          q("A library is a place where you ___.", "borrow books", "buy food", "see a doctor", "go swimming"), q("I have lived here ___ 2020.", "since", "for", "from", "at")],
+  "order": ["She goes to the library on Mondays", "We visited the museum last week", "My sister is taller than me", "There are many camels in the desert", "He has lived here since 2020", "They were playing when it started to rain"]},
+ ("mid", 2): {
+  "mcq": [q("If it rains, we ___ at home.", "will stay", "stayed", "stays", "staying"), q("I was reading when the phone ___.", "rang", "rings", "ringing", "has rung"),
+          q("The opposite of “ancient” is ___.", "modern", "old", "huge", "quiet"), q("You ___ wear a seatbelt in the car. It's the law.", "must", "mustn't", "can't", "won't"),
+          q("Which word is an adverb?", "quickly", "quick", "quickness", "quicker"), q("The book ___ by millions of people.", "was read", "read", "was reading", "reads"),
+          q("A neighbour is a person who ___.", "lives near you", "teaches you", "works with you", "sells food"), q("Have you ever ___ to Doha?", "been", "go", "went", "going")],
+  "order": ["If it rains we will stay at home", "The phone rang while I was reading", "You must wear a seatbelt in the car", "Have you ever been to Doha", "The story was written by a famous author", "She finished her homework quickly"]},
+ ("high", 1): {
+  "mcq": [q("By the time we arrived, the train ___.", "had left", "has left", "leaves", "will leave"), q("She suggested ___ a break.", "taking", "to take", "take", "took"),
+          q("“Sustainable” energy is energy that ___.", "can be used without harming the future", "is very cheap", "comes from oil only", "is used only once"),
+          q("If I ___ you, I would study harder.", "were", "am", "will be", "have been"), q("Choose the synonym of “significant”.", "important", "tiny", "boring", "easy"),
+          q("The report ___ by the committee next week.", "will be published", "will publish", "is publishing", "published"),
+          q("He is used to ___ up early.", "getting", "get", "got", "gets"), q("She was tired; ___, she finished her work.", "however", "because", "so that", "unless")],
+  "order": ["By the time we arrived the train had left", "If I were you I would study harder", "The report will be published next week", "She suggested taking a short break", "He is used to getting up early", "Technology has changed the way we learn"]},
+ ("high", 2): {
+  "mcq": [q("I wish I ___ more time.", "had", "have", "will have", "having"), q("The noun form of “achieve” is ___.", "achievement", "achieved", "achieving", "achievable"),
+          q("Hardly ___ the room when the lights went out.", "had I entered", "I had entered", "I entered", "did I entered"),
+          q("Choose the antonym of “reluctant”.", "willing", "unwilling", "hesitant", "slow"),
+          q("Not only ___ English, but she also speaks French.", "does she speak", "she speaks", "she does speak", "speaks she"),
+          q("The evidence was ___ strong that everyone agreed.", "so", "such", "too", "very"), q("We need to ___ our cultural heritage.", "preserve", "destroy", "ignore", "forget"),
+          q("He asked me where I ___.", "lived", "do live", "am living there", "does live")],
+  "order": ["I wish I had more time to read", "We must protect our cultural heritage", "Hard work leads to great achievement", "The evidence was so strong that everyone agreed", "Reading every day improves your vocabulary", "Not only does she speak English but also French"]},
+}
+GEN_LEVEL = {1: "low", 2: "low", 3: "mid", 4: "high", 5: "high"}

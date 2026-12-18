@@ -1,14 +1,17 @@
 """Database layer — Neon Postgres in production, SQLite locally if no URL is set."""
 import hashlib
 import hmac
+import json
 import os
 import secrets
 from datetime import date, datetime, timedelta
 
 import streamlit as st
-from sqlalchemy import (Column, Date, DateTime, ForeignKey, Integer, LargeBinary,
+from sqlalchemy import (Boolean, Column, Date, DateTime, ForeignKey, Integer, LargeBinary,
                         MetaData, String, Table, Text, create_engine, delete,
-                        func, insert, select, update)
+                        func, insert, inspect, or_, select, text, update)
+
+import content
 
 meta = MetaData()
 
@@ -18,7 +21,9 @@ users = Table("users", meta,
     Column("email", String(200), nullable=False, unique=True),
     Column("pw_hash", String(300), nullable=False),
     Column("role", String(20), nullable=False, default="student"),
-    Column("created_at", DateTime, default=datetime.utcnow))
+    Column("created_at", DateTime, default=datetime.utcnow),
+    Column("track", String(10)),          # qa / ps / gen
+    Column("grade", Integer))             # grade 1-12, or level 1-5 for gen
 
 progress = Table("progress", meta,
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
@@ -57,7 +62,31 @@ materials = Table("materials", meta,
     Column("filename", String(200)), Column("mime", String(100)),
     Column("data", LargeBinary),
     Column("uploaded_by", Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+    Column("created_at", DateTime, default=datetime.utcnow),
+    Column("term", Integer, default=1))
+
+games = Table("games", meta,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("curriculum", String(10)), Column("grade", Integer), Column("term", Integer, default=1),
+    Column("title", String(200)), Column("gtype", String(10)),   # mcq / order / link
+    Column("questions", Text), Column("url", String(500)),
+    Column("price", Integer, default=content.GAME_PRICE), Column("active", Boolean, default=True),
     Column("created_at", DateTime, default=datetime.utcnow))
+
+game_unlocks = Table("game_unlocks", meta,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("game_id", Integer, ForeignKey("games.id", ondelete="CASCADE"), primary_key=True),
+    Column("amount", Integer), Column("created_at", DateTime, default=datetime.utcnow))
+
+live = Table("live_lessons", meta,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("title", String(200)), Column("curriculum", String(10)),  # qa / ps / gen / all
+    Column("grade", Integer, default=0),                              # 0 = every grade
+    Column("starts_at", DateTime), Column("url", String(500)),
+    Column("created_at", DateTime, default=datetime.utcnow))
+
+# columns added after the first release: (table, column, SQL type)
+_NEW_COLS = [("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
 
 def _url():
@@ -81,7 +110,40 @@ def engine():
         kw.update(pool_size=5, max_overflow=2, pool_recycle=300)
     eng = create_engine(url, **kw)
     meta.create_all(eng)
+    _migrate(eng)
+    _seed_games(eng)
     return eng
+
+
+def _migrate(eng):
+    insp = inspect(eng)
+    with eng.begin() as c:
+        for t, col, typ in _NEW_COLS:
+            if col not in {x["name"] for x in insp.get_columns(t)}:
+                c.execute(text(f"ALTER TABLE {t} ADD COLUMN {col} {typ}"))
+
+
+def _seed_rows():
+    rows = []
+    def add(cur, g, term, lvl):
+        b = content.SEED[(lvl, term)]
+        rows.append(dict(curriculum=cur, grade=g, term=term, title="اختر الإجابة الصحيحة", gtype="mcq", questions=json.dumps(b["mcq"], ensure_ascii=False)))
+        rows.append(dict(curriculum=cur, grade=g, term=term, title="رتّب الجملة", gtype="order", questions=json.dumps(b["order"], ensure_ascii=False)))
+    for cur in ("qa", "ps"):
+        for g in range(1, 13):
+            for term in (1, 2):
+                add(cur, g, term, content.level_of(g))
+    for lv, lvl in content.GEN_LEVEL.items():
+        add("gen", lv, 1, lvl)
+    return rows
+
+
+def _seed_games(eng):
+    with eng.begin() as c:
+        if c.execute(select(func.count(games.c.id))).scalar():
+            return
+        now = datetime.utcnow()
+        c.execute(insert(games), [dict(r, url=None, price=content.GAME_PRICE, active=True, created_at=now) for r in _seed_rows()])
 
 
 def is_local():
@@ -105,13 +167,14 @@ def check_pw(pw, stored):
 
 
 # ---------- users ----------
-def create_user(name, email, pw, role):
+def create_user(name, email, pw, role, track=None, grade=None):
     email = email.strip().lower()
     with engine().begin() as c:
         if c.execute(select(users.c.id).where(users.c.email == email)).first():
             return None
         uid = c.execute(insert(users).values(name=name.strip(), email=email, pw_hash=hash_pw(pw),
-                                             role=role, created_at=datetime.utcnow())).inserted_primary_key[0]
+                                             role=role, track=track, grade=grade,
+                                             created_at=datetime.utcnow())).inserted_primary_key[0]
         c.execute(insert(progress).values(user_id=uid, xp=0, games=0, tests=0, vocab_c=0, vocab_t=0,
                                           sent_c=0, sent_t=0, test_c=0, test_t=0, badges=""))
     return get_user(uid)
@@ -119,7 +182,8 @@ def create_user(name, email, pw, role):
 
 def get_user(uid):
     with engine().connect() as c:
-        r = c.execute(select(users.c.id, users.c.name, users.c.email, users.c.role).where(users.c.id == uid)).mappings().first()
+        r = c.execute(select(users.c.id, users.c.name, users.c.email, users.c.role, users.c.track, users.c.grade)
+                      .where(users.c.id == uid)).mappings().first()
     return dict(r) if r else None
 
 
@@ -127,8 +191,14 @@ def login(email, pw):
     with engine().connect() as c:
         r = c.execute(select(users).where(users.c.email == email.strip().lower())).mappings().first()
     if r and check_pw(pw, r["pw_hash"]):
-        return {"id": r["id"], "name": r["name"], "email": r["email"], "role": r["role"]}
+        return get_user(r["id"])
     return None
+
+
+def set_track(uid, track, grade):
+    with engine().begin() as c:
+        c.execute(update(users).where(users.c.id == uid).values(track=track, grade=grade))
+    return get_user(uid)
 
 
 # ---------- progress ----------
@@ -203,8 +273,9 @@ def finish_purchase(pid, score, total):
 def purchase_stats():
     with engine().connect() as c:
         n, s = c.execute(select(func.count(purchases.c.id), func.coalesce(func.sum(purchases.c.amount), 0))).first()
+        gn, gs = c.execute(select(func.count(), func.coalesce(func.sum(game_unlocks.c.amount), 0)).select_from(game_unlocks)).first()
         u = c.execute(select(func.count(users.c.id)).where(users.c.role == "student")).scalar()
-    return n, s, u
+    return n + gn, s + gs, u
 
 
 # ---------- materials ----------
@@ -213,9 +284,9 @@ def add_material(**kw):
         c.execute(insert(materials).values(created_at=datetime.utcnow(), **kw))
 
 
-def list_materials(cur=None, grade=None, kind=None, with_data=False):
+def list_materials(cur=None, grade=None, kind=None, term=None):
     cols = [materials.c.id, materials.c.curriculum, materials.c.grade, materials.c.kind, materials.c.title,
-            materials.c.description, materials.c.filename, materials.c.mime, materials.c.created_at]
+            materials.c.description, materials.c.filename, materials.c.mime, materials.c.created_at, materials.c.term]
     q = select(*cols)
     if cur:
         q = q.where(materials.c.curriculum == cur)
@@ -223,6 +294,8 @@ def list_materials(cur=None, grade=None, kind=None, with_data=False):
         q = q.where(materials.c.grade == grade)
     if kind:
         q = q.where(materials.c.kind == kind)
+    if term:
+        q = q.where(or_(materials.c.term == term, materials.c.term.is_(None)) if term == 1 else materials.c.term == term)
     with engine().connect() as c:
         return [dict(r) for r in c.execute(q.order_by(materials.c.created_at.desc())).mappings()]
 
@@ -235,3 +308,63 @@ def material_data(mid):
 def delete_material(mid):
     with engine().begin() as c:
         c.execute(delete(materials).where(materials.c.id == mid))
+
+
+# ---------- games ----------
+def _game(r):
+    g = dict(r)
+    g["questions"] = json.loads(g["questions"] or "[]")
+    return g
+
+
+def list_games(cur, grade, term, only_active=True):
+    q = select(games).where(games.c.curriculum == cur, games.c.grade == grade, games.c.term == term)
+    if only_active:
+        q = q.where(games.c.active.is_(True))
+    with engine().connect() as c:
+        return [_game(r) for r in c.execute(q.order_by(games.c.id)).mappings()]
+
+
+def save_game(gid, **kw):
+    kw["questions"] = json.dumps(kw.get("questions") or [], ensure_ascii=False)
+    with engine().begin() as c:
+        if gid:
+            c.execute(update(games).where(games.c.id == gid).values(**kw))
+            return gid
+        return c.execute(insert(games).values(created_at=datetime.utcnow(), **kw)).inserted_primary_key[0]
+
+
+def delete_game(gid):
+    with engine().begin() as c:
+        c.execute(delete(game_unlocks).where(game_unlocks.c.game_id == gid))
+        c.execute(delete(games).where(games.c.id == gid))
+
+
+def unlocked_games(uid):
+    with engine().connect() as c:
+        return {g for (g,) in c.execute(select(game_unlocks.c.game_id).where(game_unlocks.c.user_id == uid))}
+
+
+def unlock_game(uid, gid, amount):
+    with engine().begin() as c:
+        if not c.execute(select(game_unlocks.c.game_id).where(game_unlocks.c.user_id == uid, game_unlocks.c.game_id == gid)).first():
+            c.execute(insert(game_unlocks).values(user_id=uid, game_id=gid, amount=amount, created_at=datetime.utcnow()))
+
+
+# ---------- live lessons ----------
+def add_live(**kw):
+    with engine().begin() as c:
+        c.execute(insert(live).values(created_at=datetime.utcnow(), **kw))
+
+
+def list_live(after, cur=None, grade=None):
+    q = select(live).where(live.c.starts_at >= after)
+    if cur:
+        q = q.where(live.c.curriculum.in_([cur, "all"]), live.c.grade.in_([0, grade or 0]))
+    with engine().connect() as c:
+        return [dict(r) for r in c.execute(q.order_by(live.c.starts_at)).mappings()]
+
+
+def delete_live(lid):
+    with engine().begin() as c:
+        c.execute(delete(live).where(live.c.id == lid))
