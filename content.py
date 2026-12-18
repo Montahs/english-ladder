@@ -66,7 +66,7 @@ D = {
  "d_n_tests": "اختبارات مُباعة", "d_income": "دخل الاختبارات", "d_students": "طلاب مسجّلون", "d_big": "الملف أكبر من ٨ ميغابايت.",
  "cur_qa": "قطري", "cur_ps": "فلسطيني", "qar": "ر.ق",
  "local_db": "وضع التجربة: البيانات محفوظة في ملف محلي (local.db). رمز المعلمين للتجربة: 1234. عند الرفع أضيفي DATABASE_URL وTEACHER_CODE في Secrets.",
- "ft": "الدخول مجاني للطلاب والمعلمين · اصعد خطوة كل يوم",
+ "ft": "التسجيل مجاني للطلاب والمعلمين · اصعد خطوة كل يوم",
  "quotes": ["كل كلمة تتعلمها اليوم هي باب جديد يُفتح لك غدًا.", "الأخطاء دليل على أنك تحاول… استمر!", "خمس عشرة دقيقة يوميًا تصنع فرقًا كبيرًا.", "لغة جديدة تعني نافذة جديدة على العالم.", "أنت أقرب إلى هدفك مما تظن.", "ثق بنفسك وتحدّث… فالطلاقة تأتي بالممارسة."],
 },
 "en": {
@@ -129,7 +129,7 @@ D = {
  "d_n_tests": "Tests sold", "d_income": "Test income", "d_students": "Registered students", "d_big": "File is larger than 8 MB.",
  "cur_qa": "Qatari", "cur_ps": "Palestinian", "qar": "QAR",
  "local_db": "Preview mode: data is saved in a local file (local.db). Teacher code for testing: 1234. When deploying, set DATABASE_URL and TEACHER_CODE in Secrets.",
- "ft": "Free for students and teachers · Keep climbing, one step at a time",
+ "ft": "Free sign-up for students and teachers · Keep climbing, one step at a time",
  "quotes": ["Every word you learn today opens a new door tomorrow.", "Mistakes are proof that you are trying… keep going!", "Fifteen minutes a day makes a big difference.", "A new language is a new window to the world.", "You are closer to your goal than you think.", "Believe in yourself and speak… fluency comes with practice."],
 },
 }

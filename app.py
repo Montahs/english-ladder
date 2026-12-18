@@ -171,6 +171,7 @@ footer {{visibility:hidden}}
 .bigq.long {{font-size:23px; font-weight:700; line-height:1.5}}
 .flagbox {{display:flex; justify-content:center; align-items:center; padding:10px}}
 .flagbox svg {{width:100%; max-width:380px; height:auto; border-radius:10px; box-shadow:0 4px 18px #0002}}
+@media (max-width:700px) {{.flagbox svg {{max-width:180px}}}}
 .miniflag svg {{height:34px; width:auto; border-radius:4px; box-shadow:0 1px 5px #0003; margin-bottom:6px}}
 .trackchip {{display:inline-flex; align-items:center; gap:10px; background:#fbf5f7; border:1.5px solid #ecdde3; border-radius:999px; padding:6px 16px; font-weight:700}}
 .trackchip svg {{height:20px; width:auto; border-radius:3px}}
@@ -443,7 +444,7 @@ def start_game(g, c, grade, term):
         ss.game = dict(type="quiz", kind="vocab", prompt="choose", items=_mcq_items(rows))
     else:
         ss.game = dict(type="order", kind="sent", items=random.sample(g["questions"], len(g["questions"])))
-    ss.game.update(c=c, g=grade, term=term, title=g["title"], gid=g["id"], i=0, score=0, fb=None, done=False)
+    ss.game.update(c=c, g=grade, term=term, title=game_title(g), gid=g["id"], i=0, score=0, fb=None, done=False)
     if ss.game["type"] == "order":
         _order_setup()
 
@@ -637,11 +638,15 @@ def render_games(c, grade, term):
     st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
 
 
+def game_title(g):
+    return T("g_types")[g["gtype"]] if g["title"] == D["ar"]["g_types"].get(g["gtype"]) else g["title"]
+
+
 def game_cards(games, c, grade, term, owned, free):
     cols = st.columns(2)
     for i, g in enumerate(games):
         with cols[i % 2].container(border=True):
-            st.markdown(f"#### :material/sports_esports: {esc(g['title'])}")
+            st.markdown(f"#### :material/sports_esports: {esc(game_title(g))}")
             parts = [] if g["title"] == D["ar"]["g_types"][g["gtype"]] else [T("g_types")[g["gtype"]]]
             if g["gtype"] != "link":
                 parts.append(F("g_q", n=num(len(g["questions"]))))
@@ -794,19 +799,20 @@ def page_curriculum(c, locked=False):
                 with cols[i % 2].container(border=True):
                     st.markdown(f"#### :material/quiz: {title}")
                     st.write(f"{desc} · **{money(TEST_PRICE)}**")
-                    name = f"{title} · {T('terms')[term - 1]}"
+                    name = f"{D['ar']['tests'][i][0]} · {D['ar']['terms'][term - 1]}"
+                    shown = f"{title} · {T('terms')[term - 1]}"
                     if name in owned_tests:
                         if st.button(T("start_test"), key=f"t{c}{i}", type="primary", icon=":material/play_arrow:", width="stretch"):
-                            start_test(c, g, term, name, owned_tests[name], i)
+                            start_test(c, g, term, shown, owned_tests[name], i)
                             st.rerun()
                     elif plan_on and st.button(T("start_test"), key=f"t{c}{i}", type="primary", icon=":material/play_arrow:", width="stretch"):
                         pid = db.add_purchase(ss.user["id"], c, g, name, 0)
-                        start_test(c, g, term, name, pid, i)
+                        start_test(c, g, term, shown, pid, i)
                         st.rerun()
                     elif not plan_on and st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user, width="stretch"):
                         if checkout("test", {"c": c, "g": g, "name": name}, TEST_PRICE):
                             pid = db.add_purchase(ss.user["id"], c, g, name, TEST_PRICE)
-                            start_test(c, g, term, name, pid, i)
+                            start_test(c, g, term, shown, pid, i)
                         st.rerun()
             st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
     st.markdown(f"<p class='motiv'>{T(c + '_m')}</p>", unsafe_allow_html=True)
