@@ -291,9 +291,15 @@ NK = navkey()
 if ss.get(NK) not in PAGES and ss.get(NK) is not None:
     ss[NK] = PAGES[0]
 ss.setdefault(NK, PAGES[0])
-with st.container(key="topnav"):
-    page = st.segmented_control("nav", options=PAGES, key=NK, label_visibility="collapsed",
-                                format_func=lambda p: f"{ICONS[p]} {T('pages')[p]}")
+if ss.user:
+    with st.container(key="topnav"):
+        page = st.segmented_control("nav", options=PAGES, key=NK, label_visibility="collapsed",
+                                    format_func=lambda p: f"{ICONS[p]} {T('pages')[p]}")
+else:  # visitors get the landing page only; the menu appears after logging in
+    page = ss[NK]
+    if page != "home":
+        st.button(T("pages")["home"], icon=":material/arrow_forward:" if rtl else ":material/arrow_back:",
+                  on_click=go, args=("home",), type="tertiary")
 if page is None:
     page = ss.get("last_" + NK, PAGES[0])
 else:
@@ -519,7 +525,7 @@ def page_home():
             st.markdown(f"<div class='miniflag'>{flag_svg(TRACKS[i])}</div>", unsafe_allow_html=True)
             st.markdown(f"### {h}")
             st.write(ptxt)
-            st.button(T("start"), key=f"path{i}", on_click=go, args=(TRACKS[i],), type="primary", width="stretch")
+            st.button(T("start"), key=f"path{i}", on_click=go, args=("account",), kwargs=dict(reg_track=TRACKS[i]), type="primary", width="stretch")
     st.markdown("<div class='chips' style='justify-content:center;margin-top:18px'>" + "".join(f"<span>{x}</span>" for x in T("free")) + "</div>",
                 unsafe_allow_html=True)
 
