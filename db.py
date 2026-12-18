@@ -101,6 +101,10 @@ resets = Table("password_resets", meta,
     Column("email", String(200), primary_key=True),
     Column("code_hash", String(300)), Column("expires", DateTime), Column("tries", Integer, default=0))
 
+subs = Table("subscriptions", meta,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("until", DateTime), Column("amount_total", Integer, default=0))
+
 # columns added after the first release: (table, column, SQL type)
 _NEW_COLS = [("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
@@ -299,8 +303,10 @@ def purchase_stats():
     with engine().connect() as c:
         n, s = c.execute(select(func.count(purchases.c.id), func.coalesce(func.sum(purchases.c.amount), 0))).first()
         gn, gs = c.execute(select(func.count(), func.coalesce(func.sum(game_unlocks.c.amount), 0)).select_from(game_unlocks)).first()
+        pn, ps_ = c.execute(select(func.count(), func.coalesce(func.sum(orders.c.amount), 0)).select_from(orders)
+                            .where(orders.c.kind == "plan", orders.c.status == "paid")).first()
         u = c.execute(select(func.count(users.c.id)).where(users.c.role == "student")).scalar()
-    return n + gn, s + gs, u
+    return n + gn + pn, s + gs + ps_, u
 
 
 # ---------- materials ----------
@@ -495,3 +501,21 @@ def weekly_summaries(since):
                 purchases.c.user_id == u["id"], purchases.c.created_at >= since, purchases.c.score.is_not(None))).mappings()]
             out.append(dict(u, xp=p.get("xp", 0), games=p.get("games", 0), days=days, tests=tests))
     return out
+
+
+# ---------- monthly plan ----------
+def plan_until(uid):
+    with engine().connect() as c:
+        u = c.execute(select(subs.c.until).where(subs.c.user_id == uid)).scalar()
+    return u if u and u > datetime.utcnow() else None
+
+
+def add_plan(uid, amount, days=30):
+    now = datetime.utcnow()
+    with engine().begin() as c:
+        r = c.execute(select(subs).where(subs.c.user_id == uid)).mappings().first()
+        start = r["until"] if r and r["until"] and r["until"] > now else now
+        if r:
+            c.execute(update(subs).where(subs.c.user_id == uid).values(until=start + timedelta(days=days), amount_total=(r["amount_total"] or 0) + amount))
+        else:
+            c.execute(insert(subs).values(user_id=uid, until=start + timedelta(days=days), amount_total=amount))

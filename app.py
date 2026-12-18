@@ -12,7 +12,7 @@ import streamlit as st
 import db
 import mailer
 import payments
-from content import (D, SEED, SENTENCES, GAME_PRICE, HOUR_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
+from content import (D, SEED, SENTENCES, GAME_PRICE, HOUR_PRICE, PLAN_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
 
 st.set_page_config(page_title="سُلّم الإنجليزية | English Ladder", page_icon="📘", layout="wide")
 
@@ -315,6 +315,32 @@ def fulfil(o):
         db.unlock_game(o["user_id"], it["gid"], o["amount"])
     elif o["kind"] == "test":
         db.add_purchase(o["user_id"], it["c"], it["g"], it["name"], o["amount"])
+    elif o["kind"] == "plan":
+        db.add_plan(o["user_id"], o["amount"])
+
+
+def has_plan():
+    return bool(ss.user and db.plan_until(ss.user["id"]))
+
+
+def buy_plan():
+    if checkout("plan", {"days": 30}, PLAN_PRICE):
+        db.add_plan(ss.user["id"], PLAN_PRICE)
+        ss.flash.append(("✅", T("pay_ok")))
+
+
+def plan_card():
+    if not ss.user or ss.user["role"] != "student":
+        return
+    until = db.plan_until(ss.user["id"])
+    with st.container(border=True):
+        a, b = st.columns([2, 1], vertical_alignment="center")
+        if until:
+            a.markdown(f"**:material/workspace_premium: {T('plan_h')}**  \n{F('plan_on', d=num(until.strftime('%Y-%m-%d')))}")
+            b.button(F("plan_renew", p=money(PLAN_PRICE)), on_click=buy_plan, width="stretch", key="plan_renew")
+        else:
+            a.markdown(f"**:material/workspace_premium: {T('plan_h')}**  \n{T('plan_p')}")
+            b.button(F("plan_buy", p=money(PLAN_PRICE)), on_click=buy_plan, type="primary", width="stretch", key="plan_buy")
 
 
 def handle_return():
@@ -588,13 +614,14 @@ def buy_game(g, c, grade, term):
 def render_games(c, grade, term):
     games = db.list_games(c, grade, term)
     st.caption(F("g_note", p=money(GAME_PRICE)))
+    plan_card()
     if not ss.user:
         st.warning(T("g_login"), icon=":material/lock:")
     if not games:
         st.info(T("g_none"), icon=":material/sports_esports:")
         return
     owned = db.unlocked_games(ss.user["id"]) if ss.user else set()
-    free = bool(ss.user and ss.user["role"] == "teacher")
+    free = bool(ss.user and ss.user["role"] == "teacher") or has_plan()
     groups = {}
     for g in games:
         groups.setdefault((g.get("unit") or "").strip(), []).append(g)
@@ -748,6 +775,8 @@ def page_curriculum(c, locked=False):
             if not ss.user:
                 st.warning(T("test_login"), icon=":material/lock:")
             owned_tests = db.open_tests(ss.user["id"], c, g) if ss.user else {}
+            plan_on = has_plan()
+            plan_card()
             cols = st.columns(2)
             for i, (title, desc) in enumerate(T("tests")):
                 with cols[i % 2].container(border=True):
@@ -758,7 +787,11 @@ def page_curriculum(c, locked=False):
                         if st.button(T("start_test"), key=f"t{c}{i}", type="primary", icon=":material/play_arrow:", width="stretch"):
                             start_test(c, g, term, name, owned_tests[name], i)
                             st.rerun()
-                    elif st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user, width="stretch"):
+                    elif plan_on and st.button(T("start_test"), key=f"t{c}{i}", type="primary", icon=":material/play_arrow:", width="stretch"):
+                        pid = db.add_purchase(ss.user["id"], c, g, name, 0)
+                        start_test(c, g, term, name, pid, i)
+                        st.rerun()
+                    elif not plan_on and st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user, width="stretch"):
                         if checkout("test", {"c": c, "g": g, "name": name}, TEST_PRICE):
                             pid = db.add_purchase(ss.user["id"], c, g, name, TEST_PRICE)
                             start_test(c, g, term, name, pid, i)
@@ -876,6 +909,7 @@ def page_dash():
     st.write(T("welcome_s"))
     if u.get("track"):
         st.markdown(f"<span class='trackchip'>{flag_svg(u['track'])}{esc(track_label(u))}</span>", unsafe_allow_html=True)
+    plan_card()
     lessons = my_live()
     if lessons:
         st.subheader(f":material/videocam: {T('lv_next')}")

@@ -155,11 +155,12 @@ def level_of(grade):
 
 # ---------------- v2: accounts per track, terms, editable games, live lessons ----------------
 GAME_PRICE = 2
+PLAN_PRICE = 25   # monthly plan: every game and test for 30 days
 
 D["ar"].update({
  "pages": {"home": "الرئيسية", "qa": "المنهاج القطري", "ps": "المنهاج الفلسطيني", "gen": "محادثة أونلاين", "book": "احجز حصة",
            "account": "حسابي", "dash": "لوحتي", "mine": "منهاجي", "live": "الحصص المباشرة", "tdash": "لوحة المعلم"},
- "free": ["التسجيل مجاني", "اللعبة التعليمية ٢ ر.ق", "حصة أونلاين ١٠٠ ر.ق / ساعة"],
+ "free": ["التسجيل مجاني", "اللعبة التعليمية ٢ ر.ق", "الباقة الشهرية ٢٥ ر.ق", "حصة أونلاين ١٠٠ ر.ق / ساعة"],
  "term": "الفصل الدراسي", "terms": ["الفصل الأول", "الفصل الثاني"],
  "r_track": "ماذا تريد أن تدرس؟", "tracks3": ["المنهاج القطري", "المنهاج الفلسطيني", "تعلّم الإنجليزية (محادثة)"],
  "r_grade": "صفّك", "r_level": "مستواك",
@@ -191,6 +192,8 @@ D["ar"].update({
  "d_income": "الدخل (اختبارات وألعاب)", "d_n_tests": "مبيعات (اختبارات وألعاب)",
  "all_cur": "كل المسارات", "cur_gen": "محادثة",
  "start_free": "سجّل مجانًا",
+ "plan_h": "الباقة الشهرية", "plan_p": "كل الألعاب وكل الاختبارات لصفّك لمدة ٣٠ يومًا، بسعر أقل من شرائها واحدة واحدة.",
+ "plan_buy": "اشترك · {p} / شهر", "plan_on": "باقتك الشهرية فعّالة حتى {d}. كل الألعاب والاختبارات مفتوحة لك.", "plan_renew": "جدّد الباقة · {p}",
  "ge_unit": "الوحدة / الدرس (اختياري)", "ge_unit_help": "مثل: Unit 3 · Lesson 2. الألعاب التي لها الوحدة نفسها تظهر معًا، وأسئلة كل الألعاب تدخل في الاختبارات التجريبية لهذا الفصل.",
  "ge_import": "استيراد الأسئلة من ملف Excel أو CSV", "ge_import_help": "الأعمدة بالترتيب: السؤال، الإجابة الصحيحة، خيار خاطئ ١، خيار خاطئ ٢، خيار خاطئ ٣. السطر الأول عناوين.",
  "ge_imported": "تم تحميل {n} سؤالًا من الملف. راجعها ثم اضغط «حفظ اللعبة».", "g_general": "ألعاب عامة",
@@ -223,7 +226,7 @@ D["ar"].update({
 D["en"].update({
  "pages": {"home": "Home", "qa": "Qatari curriculum", "ps": "Palestinian curriculum", "gen": "Online conversation", "book": "Book a lesson",
            "account": "My account", "dash": "My dashboard", "mine": "My curriculum", "live": "Live lessons", "tdash": "Teacher dashboard"},
- "free": ["Free sign-up", "Learning games QAR 2", "Online lesson QAR 100 / hour"],
+ "free": ["Free sign-up", "Learning games QAR 2", "Monthly plan QAR 25", "Online lesson QAR 100 / hour"],
  "term": "Term", "terms": ["Term 1", "Term 2"],
  "r_track": "What do you want to study?", "tracks3": ["Qatari curriculum", "Palestinian curriculum", "Learn English (conversation)"],
  "r_grade": "Your grade", "r_level": "Your level",
@@ -255,6 +258,8 @@ D["en"].update({
  "d_income": "Income (tests & games)", "d_n_tests": "Sales (tests & games)",
  "all_cur": "All tracks", "cur_gen": "Conversation",
  "start_free": "Sign up free",
+ "plan_h": "Monthly plan", "plan_p": "Every game and test for your grade for 30 days, for less than buying them one by one.",
+ "plan_buy": "Subscribe · {p} / month", "plan_on": "Your monthly plan is active until {d}. All games and tests are unlocked.", "plan_renew": "Renew · {p}",
  "ge_unit": "Unit / lesson (optional)", "ge_unit_help": "e.g. Unit 3 · Lesson 2. Games with the same unit are grouped, and every game's questions feed this term's practice tests.",
  "ge_import": "Import questions from Excel or CSV", "ge_import_help": "Columns in order: question, correct answer, wrong 1, wrong 2, wrong 3. First row is headers.",
  "ge_imported": "Loaded {n} questions from the file. Review them, then press “Save game”.", "g_general": "General games",
