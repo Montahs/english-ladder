@@ -424,7 +424,9 @@ for icon, msg in ss.flash:
     st.toast(msg, icon=icon)
 ss.flash = []
 
-if db.is_local():
+if db.is_local() and db.on_cloud():
+    st.error(T("cloud_no_db"), icon=":material/warning:")
+elif db.is_local():
     st.caption(T("local_db"))
 
 
@@ -1038,13 +1040,9 @@ def page_booking():
 
 
 def teacher_code():
-    try:
-        code = st.secrets.get("TEACHER_CODE")
-    except Exception:
-        code = None
-    code = code or os.environ.get("TEACHER_CODE")
-    if not code and db.is_local():
-        code = "1234"  # local preview only; on Streamlit Cloud set TEACHER_CODE in Secrets
+    code = db.secret("TEACHER_CODE")
+    if not code and db.is_local() and not db.on_cloud():
+        code = "1234"  # local preview on a computer only; on Streamlit Cloud set TEACHER_CODE in Secrets
     return code
 
 
@@ -1429,11 +1427,7 @@ st.caption(T("ft"))
 
 
 def whatsapp_number():
-    try:
-        n = st.secrets.get("WHATSAPP_NUMBER")
-    except Exception:
-        n = None
-    return "".join(ch for ch in str(n or os.environ.get("WHATSAPP_NUMBER") or "") if ch.isdigit())
+    return "".join(ch for ch in db.secret("WHATSAPP_NUMBER") if ch.isdigit())
 
 
 if whatsapp_number():

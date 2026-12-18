@@ -10,11 +10,8 @@ import streamlit as st
 
 
 def _s(name, default=""):
-    try:
-        v = st.secrets.get(name)
-    except Exception:
-        v = None
-    return str(v or os.environ.get(name) or default).strip()
+    import db
+    return db.secret(name) or default
 
 
 def enabled():

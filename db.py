@@ -115,12 +115,42 @@ reviews = Table("reviews", meta,
 _NEW_COLS = [("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
 
-def _url():
+def _all_secrets():
+    """Flatten st.secrets (sections included) into {lowercase key: value}."""
+    out = {}
+    def walk(d, prefix=""):
+        try:
+            items = d.items()
+        except Exception:
+            return
+        for k, v in items:
+            if isinstance(v, (str, int, float)):
+                out[(prefix + str(k)).lower()] = str(v)
+            else:
+                walk(v, prefix + str(k) + ".")
     try:
-        url = st.secrets.get("DATABASE_URL")
+        walk(st.secrets)
     except Exception:
-        url = None
-    url = str(url or os.environ.get("DATABASE_URL") or "").strip()
+        pass
+    return out
+
+
+def secret(name):
+    """A secret by name, case-insensitive, also inside [sections]; then the environment."""
+    sec = _all_secrets()
+    n = name.lower()
+    v = sec.get(n) or next((v for k, v in sec.items() if k.endswith("." + n)), None)
+    return str(v or os.environ.get(name) or "").strip()
+
+
+def on_cloud():
+    return str(__file__).startswith("/mount/src") or bool(os.environ.get("STREAMLIT_SHARING_MODE"))
+
+
+def _url():
+    url = secret("DATABASE_URL")
+    if "postgres" not in url:  # e.g. saved under another name such as [connections.neon] url = "..."
+        url = next((v for v in _all_secrets().values() if re.search(r"postgres(?:ql)?://", v)), url)
     # tolerate what Neon's "Connect" box gives: a `psql '...'` command, extra quotes or spaces
     m = re.search(r"postgres(?:ql)?(?:\+psycopg2)?://[^\s'\"]+", url)
     url = m.group(0) if m else (url if url.startswith("sqlite") else "sqlite:///local.db")

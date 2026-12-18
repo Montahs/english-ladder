@@ -20,11 +20,8 @@ SIGN_FIELDS = ["Uid", "KeyId", "Amount", "FirstName", "LastName", "Phone", "Emai
 
 
 def _secret(name):
-    try:
-        v = st.secrets.get(name)
-    except Exception:
-        v = None
-    return str(v or os.environ.get(name) or "").strip().strip('"').strip("'")
+    import db
+    return db.secret(name).strip('"').strip("'")
 
 
 def enabled():
