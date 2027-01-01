@@ -1,0 +1,54 @@
+# Only the clock. The encrypted file goes to private storage, never to GitHub.
+# Does nothing until the BACKUP_* secrets are added. This repository is public, so the log shows no data.
+name: Daily encrypted backup
+on:
+  schedule:
+    - cron: "30 0 * * *"   # every day 00:30 UTC = 3:30 AM Doha
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency: daily-backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      empty:   # a throwaway database for the restore check, deleted when the job ends
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:5433:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+      BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+      BACKUP_S3_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
+      BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}
+      BACKUP_S3_REGION: ${{ secrets.BACKUP_S3_REGION }}
+      BACKUP_VERIFY_URL: postgresql://postgres@127.0.0.1:5433/postgres
+    steps:
+      - id: ready
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE$BACKUP_S3_ENDPOINT$BACKUP_S3_BUCKET$BACKUP_S3_KEY_ID$BACKUP_S3_SECRET" ]; then
+            echo "::warning::No backup was made: the BACKUP_* secrets are not set yet."
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.go
+      - uses: actions/setup-python@v5
+        if: steps.ready.outputs.go
+        with:
+          python-version: "3.12"
+      - name: Install the tools
+        if: steps.ready.outputs.go
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          pip install psycopg2-binary==2.9.13 boto3==1.40.50
+      - name: Back up, upload, download, restore and compare
+        if: steps.ready.outputs.go
+        run: PATH="/usr/lib/postgresql/18/bin:$PATH" python backup.py daily
