@@ -16,6 +16,7 @@ from urllib.parse import unquote
 
 import psycopg2
 import pytest
+import yaml
 from sqlalchemy import create_engine, text
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -267,6 +268,8 @@ def test_check_passes_only_when_complete_and_claims_no_backup(env, store):
 
 def test_workflow_rules():
     w = (ROOT / ".github/workflows/backup.yml").read_text()
+    job = yaml.safe_load(w)["jobs"]["backup"]           # GitHub refuses a file that doesn't parse, and then nothing runs
+    assert all(isinstance(x.get("run", x.get("uses")), str) for x in job["steps"]) and len(job["steps"]) == 6
     steps = re.split(r"\n      - ", w.split("    steps:", 1)[1])[1:]
     with_secrets = [x for x in steps if "secrets." in x]
     assert ["python backup.py check" in with_secrets[0], "python backup.py daily" in with_secrets[1], len(with_secrets)] == [True, True, 2]
