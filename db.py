@@ -8,7 +8,7 @@ import secrets
 from datetime import date, datetime, timedelta
 
 import streamlit as st
-from sqlalchemy import (Boolean, Column, Date, DateTime, ForeignKey, Integer, LargeBinary,
+from sqlalchemy import (Boolean, Column, Date, DateTime, ForeignKey, Index, Integer, LargeBinary,
                         MetaData, String, Table, Text, create_engine, delete,
                         func, insert, inspect, or_, select, text, update)
 
@@ -25,7 +25,8 @@ users = Table("users", meta,
     Column("created_at", DateTime, default=datetime.utcnow),
     Column("track", String(10)),          # qa / ps / gen
     Column("grade", Integer),             # grade 1-12, or level 1-5 for gen
-    Column("parent_email", String(200)))
+    Column("parent_email", String(200)),
+    Column("disabled", Boolean, default=False))   # suspended by the owner; the account and its data stay
 
 progress = Table("progress", meta,
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
@@ -111,8 +112,22 @@ reviews = Table("reviews", meta,
     Column("name", String(120)), Column("text", Text), Column("stars", Integer, default=5),
     Column("approved", Boolean, default=False), Column("created_at", DateTime, default=datetime.utcnow))
 
+invites = Table("teacher_invites", meta,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("email", String(200), nullable=False), Column("code_hash", String(64), nullable=False),
+    Column("created_by", Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+    Column("created_at", DateTime, default=datetime.utcnow), Column("expires", DateTime, nullable=False),
+    Column("used_by", Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+    Column("used_at", DateTime), Column("revoked_at", DateTime))
+
+attempts = Table("auth_attempts", meta,                            # for limiting guesses
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("kind", String(20), nullable=False), Column("key", String(200), nullable=False),
+    Column("ok", Boolean, default=False), Column("at", DateTime, nullable=False),
+    Index("ix_auth_attempts_lookup", "kind", "key", "at"))
+
 # columns added after the first release: (table, column, SQL type)
-_NEW_COLS = [("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
+_NEW_COLS = [("users", "disabled", "BOOLEAN DEFAULT FALSE"), ("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
 
 def _all_secrets():
@@ -233,10 +248,73 @@ def check_pw(pw, stored):
     return hmac.compare_digest(test, h)
 
 
-# ---------- users ----------
-def create_user(name, email, pw, role, track=None, grade=None):
-    email = email.strip().lower()
+# ---------- field checks ----------
+LIMITS = dict(name=120, email=200, parent_email=200, password=200, phone=40, track=40, grade=60, title=200, unit=120,
+              url=500, description=2000)
+_EMAIL = re.compile(r"[A-Za-z0-9_%+'-]+(\.[A-Za-z0-9_%+'-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}")
+
+
+def valid_email(s):
+    return bool(_EMAIL.fullmatch(s or "")) and len(s) <= LIMITS["email"]
+
+
+def fits(**fields):
+    """True if every text is within its column's length and has no NUL character (Postgres refuses both)."""
+    return all(not isinstance(v, str) or (len(v) <= LIMITS.get(k, 10**9) and "\x00" not in v) for k, v in fields.items())
+
+
+def _check(**fields):
+    if not fits(**fields):
+        raise ValueError("a field is too long")
+
+
+# ---------- limiting guesses ----------
+class TooMany(Exception):
+    """Too many attempts; .minutes = how long to wait."""
+    def __init__(self, minutes):
+        super().__init__(f"try again in {minutes} minutes")
+        self.minutes = minutes
+
+
+def _attempt(kind, key, limit, minutes):
+    """Record one attempt (as failed, until _succeeded is called) or raise TooMany.
+    Counts failures since the last success inside the window. Parallel tries are queued per account."""
+    key, now = key[:200].replace("\x00", ""), datetime.utcnow()
+    mine = (attempts.c.kind == kind) & (attempts.c.key == key)
     with engine().begin() as c:
+        if c.dialect.name == "postgresql":
+            c.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"{kind}:{key}"))))
+        last_ok = c.execute(select(func.max(attempts.c.id)).where(mine, attempts.c.ok.is_(True))).scalar() or 0
+        n, first = c.execute(select(func.count(), func.min(attempts.c.at)).where(
+            mine, attempts.c.id > last_ok, attempts.c.at > now - timedelta(minutes=minutes))).one()
+        if n >= limit:
+            raise TooMany(max(1, int(((first + timedelta(minutes=minutes)) - now).total_seconds() // 60) + 1))
+        return c.execute(insert(attempts).values(kind=kind, key=key, ok=False, at=now)).inserted_primary_key[0]
+
+
+def _succeeded(attempt_id):
+    with engine().begin() as c:
+        c.execute(update(attempts).where(attempts.c.id == attempt_id).values(ok=True))
+
+
+# ---------- users ----------
+def create_user(name, email, pw, role, track=None, grade=None, invite=None):
+    """A student, or a teacher holding the owner's invite for this same email. None if refused or already registered."""
+    email = email.strip(" ").lower()
+    _check(name=name.strip(), email=email, password=pw)
+    if not valid_email(email):
+        raise ValueError("invalid email")
+    if role not in ("student", "teacher") or (role == "teacher" and not invite):
+        return None
+    with engine().begin() as c:
+        inv = None
+        if role == "teacher":
+            now = datetime.utcnow()
+            inv = c.execute(select(invites.c.id).where(
+                invites.c.email == email, invites.c.code_hash == _code_hash(invite), invites.c.used_at.is_(None),
+                invites.c.revoked_at.is_(None), invites.c.expires > now).with_for_update()).scalar()
+            if not inv:
+                return None
         if c.execute(select(users.c.id).where(users.c.email == email)).first():
             return None
         uid = c.execute(insert(users).values(name=name.strip(), email=email, pw_hash=hash_pw(pw),
@@ -244,25 +322,34 @@ def create_user(name, email, pw, role, track=None, grade=None):
                                              created_at=datetime.utcnow())).inserted_primary_key[0]
         c.execute(insert(progress).values(user_id=uid, xp=0, games=0, tests=0, vocab_c=0, vocab_t=0,
                                           sent_c=0, sent_t=0, test_c=0, test_t=0, badges=""))
+        if inv:
+            c.execute(update(invites).where(invites.c.id == inv).values(used_by=uid, used_at=datetime.utcnow()))
     return get_user(uid)
 
 
 def get_user(uid):
     with engine().connect() as c:
-        r = c.execute(select(users.c.id, users.c.name, users.c.email, users.c.role, users.c.track, users.c.grade, users.c.parent_email)
-                      .where(users.c.id == uid)).mappings().first()
+        r = c.execute(select(users.c.id, users.c.name, users.c.email, users.c.role, users.c.track, users.c.grade, users.c.parent_email,
+                             users.c.disabled).where(users.c.id == uid)).mappings().first()
     return dict(r) if r else None
 
 
 def login(email, pw):
+    """The account, or None. Raises TooMany after 5 wrong tries in 15 minutes. Check ["disabled"] before signing in."""
+    email = email.strip().lower()
+    a = _attempt("login", email, 5, 15)
+    if not fits(email=email, password=pw):
+        return None
     with engine().connect() as c:
-        r = c.execute(select(users).where(users.c.email == email.strip().lower())).mappings().first()
+        r = c.execute(select(users).where(users.c.email == email)).mappings().first()
     if r and check_pw(pw, r["pw_hash"]):
+        _succeeded(a)
         return get_user(r["id"])
     return None
 
 
 def reset_password(email, pw):
+    _check(password=pw)
     with engine().begin() as c:
         r = c.execute(update(users).where(users.c.email == email.strip().lower()).values(pw_hash=hash_pw(pw)))
     return r.rowcount > 0
@@ -274,31 +361,143 @@ def set_track(uid, track, grade):
     return get_user(uid)
 
 
+# ---------- owner and teachers ----------
+STAFF = ("teacher", "owner")
+
+
+def _code_hash(code):
+    return hashlib.sha256(code.strip().encode()).hexdigest()   # codes are long and random, so a plain hash is enough
+
+
+def _need_owner(actor_id):
+    """Every owner action checks the role in the database, not in the browser session."""
+    u = get_user(actor_id)
+    if not u or u["role"] != "owner" or u["disabled"]:
+        raise PermissionError("owner only")
+
+
+def has_owner():
+    with engine().connect() as c:
+        return c.execute(select(users.c.id).where(users.c.role == "owner")).first() is not None
+
+
+def can_claim_owner(u):
+    """The first owner: the account named in OWNER_EMAIL, holding OWNER_SETUP_CODE (12+ characters), while there is no owner."""
+    return bool(u and not u.get("disabled") and len(secret("OWNER_SETUP_CODE")) >= 12
+                and u["email"] == secret("OWNER_EMAIL").lower() and not has_owner())
+
+
+def claim_owner(uid, code):
+    u = get_user(uid)
+    if not can_claim_owner(u):
+        return False
+    a = _attempt("owner", u["email"], 5, 15)
+    if not hmac.compare_digest(code.strip().encode(), secret("OWNER_SETUP_CODE").encode()):
+        return False
+    _succeeded(a)
+    with engine().begin() as c:
+        if c.dialect.name == "postgresql":
+            c.execute(select(func.pg_advisory_xact_lock(func.hashtext("claim_owner"))))
+        if c.execute(select(users.c.id).where(users.c.role == "owner")).first():
+            return False
+        c.execute(update(users).where(users.c.id == uid).values(role="owner"))
+    return True
+
+
+def create_invite(actor_id, email, days=7):
+    """A one-time code for one email. Only its hash is stored, so the code is shown once."""
+    _need_owner(actor_id)
+    email = email.strip().lower()
+    if not valid_email(email):
+        raise ValueError("invalid email")
+    code, now = secrets.token_urlsafe(18), datetime.utcnow()
+    with engine().begin() as c:
+        c.execute(insert(invites).values(email=email, code_hash=_code_hash(code), created_by=actor_id, created_at=now,
+                                         expires=now + timedelta(days=days)))
+    return code
+
+
+def list_invites(actor_id):
+    _need_owner(actor_id)
+    with engine().connect() as c:
+        return [dict(r) for r in c.execute(select(invites.c.id, invites.c.email, invites.c.expires).where(
+            invites.c.used_at.is_(None), invites.c.revoked_at.is_(None), invites.c.expires > datetime.utcnow())
+            .order_by(invites.c.id.desc())).mappings()]
+
+
+def revoke_invite(actor_id, iid):
+    _need_owner(actor_id)
+    with engine().begin() as c:
+        c.execute(update(invites).where(invites.c.id == iid, invites.c.used_at.is_(None)).values(revoked_at=datetime.utcnow()))
+
+
+def list_staff(actor_id):
+    _need_owner(actor_id)
+    with engine().connect() as c:
+        return [dict(r) for r in c.execute(select(users.c.id, users.c.name, users.c.email, users.c.role, users.c.disabled)
+                                           .where(users.c.role.in_(STAFF)).order_by(users.c.role, users.c.id)).mappings()]
+
+
+def set_disabled(actor_id, uid, off):
+    _need_owner(actor_id)
+    if actor_id == uid:
+        raise PermissionError("the owner cannot suspend their own account")
+    with engine().begin() as c:
+        c.execute(update(users).where(users.c.id == uid, users.c.role == "teacher").values(disabled=bool(off)))
+
+
+def issue_reset_code(actor_id, email):
+    """A one-time code, valid 24 hours, that the owner hands to one account holder. None if the email is unknown."""
+    _need_owner(actor_id)
+    email = email.strip().lower()
+    with engine().begin() as c:
+        if not c.execute(select(users.c.id).where(users.c.email == email)).first():
+            return None
+        code = secrets.token_hex(5)
+        _store_reset(c, email, code, timedelta(hours=24))
+    return code
+
+
 # ---------- progress ----------
 EMPTY = dict(xp=0, games=0, tests=0, vocab_c=0, vocab_t=0, sent_c=0, sent_t=0, test_c=0, test_t=0, badges="")
 
 
+_COUNTS = [k for k in EMPTY if k != "badges"]
+
+
+def _badges(s):
+    return {b for b in (s or "").split(",") if b}
+
+
 def load_progress(uid):
+    """Totals, plus "base": what the database held when they were read (save_progress adds only the difference)."""
     with engine().connect() as c:
         r = c.execute(select(progress).where(progress.c.user_id == uid)).mappings().first()
         days = [d for (d,) in c.execute(select(activity.c.day).where(activity.c.user_id == uid))]
     p = dict(EMPTY)
     if r:
-        p.update({k: r[k] for k in EMPTY})
+        p.update({k: r[k] if r[k] is not None else EMPTY[k] for k in EMPTY})
+    p["base"] = {k: p[k] for k in EMPTY}
     p["days"] = [d.isoformat() if hasattr(d, "isoformat") else str(d) for d in days]
     return p
 
 
 def save_progress(uid, p):
-    vals = {k: p[k] for k in EMPTY}
+    """Add what this device earned since its last load/save, so two devices never overwrite each other.
+    Returns the merged totals (with a new "base") for the caller to keep."""
+    base = p.get("base") or EMPTY
     with engine().begin() as c:
-        if c.execute(select(progress.c.user_id).where(progress.c.user_id == uid)).first():
-            c.execute(update(progress).where(progress.c.user_id == uid).values(**vals))
-        else:
-            c.execute(insert(progress).values(user_id=uid, **vals))
+        row = c.execute(select(progress).where(progress.c.user_id == uid).with_for_update()).mappings().first()
+        if not row:
+            c.execute(insert(progress).values(user_id=uid, **EMPTY))
+            row = EMPTY
+        vals = {k: (row[k] or 0) + p[k] - base[k] for k in _COUNTS}
+        vals["badges"] = ",".join(sorted(_badges(row["badges"]) | (_badges(p["badges"]) - _badges(base["badges"])), key=int))
+        c.execute(update(progress).where(progress.c.user_id == uid).values(**vals))
         today = date.today()
         if not c.execute(select(activity.c.day).where(activity.c.user_id == uid, activity.c.day == today)).first():
             c.execute(insert(activity).values(user_id=uid, day=today))
+    return dict(vals, base=dict(vals))
 
 
 def reset_progress(uid):
@@ -317,6 +516,7 @@ def streak(days):
 
 # ---------- bookings ----------
 def add_booking(**kw):
+    _check(**kw)
     with engine().begin() as c:
         c.execute(insert(bookings).values(created_at=datetime.utcnow(), status="new", **kw))
 
@@ -355,13 +555,18 @@ def purchase_stats():
 
 # ---------- materials ----------
 def add_material(**kw):
+    _check(**kw)
+    stem, dot, ext = kw["filename"].replace("\x00", "").rpartition(".")
+    kw["filename"] = (stem[:180] + dot + ext[:15]) if dot else ext[:200]
+    kw["mime"] = kw["mime"][:100]
     with engine().begin() as c:
         c.execute(insert(materials).values(created_at=datetime.utcnow(), **kw))
 
 
 def list_materials(cur=None, grade=None, kind=None, term=None):
     cols = [materials.c.id, materials.c.curriculum, materials.c.grade, materials.c.kind, materials.c.title,
-            materials.c.description, materials.c.filename, materials.c.mime, materials.c.created_at, materials.c.term]
+            materials.c.description, materials.c.filename, materials.c.mime, materials.c.created_at, materials.c.term,
+            materials.c.uploaded_by]
     q = select(*cols)
     if cur:
         q = q.where(materials.c.curriculum == cur)
@@ -380,8 +585,17 @@ def material_data(mid):
         return c.execute(select(materials.c.data).where(materials.c.id == mid)).scalar()
 
 
-def delete_material(mid):
+def can_delete_material(u, uploaded_by):
+    """The owner: any file. A teacher: their own uploads (any file until the site has an owner, as before)."""
+    return bool(u and not u["disabled"] and (u["role"] == "owner" or (
+        u["role"] == "teacher" and (uploaded_by == u["id"] or not has_owner()))))
+
+
+def delete_material(mid, actor_id):
     with engine().begin() as c:
+        by = c.execute(select(materials.c.uploaded_by).where(materials.c.id == mid)).scalar()
+        if not can_delete_material(get_user(actor_id), by):
+            raise PermissionError("not your file")
         c.execute(delete(materials).where(materials.c.id == mid))
 
 
@@ -401,6 +615,7 @@ def list_games(cur, grade, term, only_active=True):
 
 
 def save_game(gid, **kw):
+    _check(**{k: v for k, v in kw.items() if k != "grade"})
     kw["questions"] = json.dumps(kw.get("questions") or [], ensure_ascii=False)
     with engine().begin() as c:
         if gid:
@@ -410,9 +625,14 @@ def save_game(gid, **kw):
 
 
 def delete_game(gid):
+    """Deletes a game nobody bought. A bought game is only hidden, so no purchase record is ever lost. True if deleted."""
     with engine().begin() as c:
-        c.execute(delete(game_unlocks).where(game_unlocks.c.game_id == gid))
+        c.execute(select(games.c.id).where(games.c.id == gid).with_for_update())
+        if c.execute(select(game_unlocks.c.user_id).where(game_unlocks.c.game_id == gid)).first():
+            c.execute(update(games).where(games.c.id == gid).values(active=False))
+            return False
         c.execute(delete(games).where(games.c.id == gid))
+    return True
 
 
 def unlocked_games(uid):
@@ -428,6 +648,7 @@ def unlock_game(uid, gid, amount):
 
 # ---------- live lessons ----------
 def add_live(**kw):
+    _check(**{k: v for k, v in kw.items() if k != "grade"})
     with engine().begin() as c:
         c.execute(insert(live).values(created_at=datetime.utcnow(), **kw))
 
@@ -488,29 +709,39 @@ def open_tests(uid, cur, grade):
 
 # ---------- password reset codes ----------
 def new_reset_code(email):
-    """Returns a 6-digit code for a registered email (None if unknown or asked again within a minute)."""
+    """Returns a 6-digit code for a registered email (None if unknown or asked again within a minute).
+    Raises TooMany after 5 requests in a day, for known and unknown emails alike."""
     email = email.strip().lower()
     now = datetime.utcnow()
+    _attempt("reset_send", email, 5, 24 * 60)
     with engine().begin() as c:
         if not c.execute(select(users.c.id).where(users.c.email == email)).first():
             return None
         old = c.execute(select(resets).where(resets.c.email == email)).mappings().first()
-        if old and old["expires"] and old["expires"] - now > timedelta(minutes=14):
+        if old and old["expires"] and timedelta(minutes=14) < old["expires"] - now <= timedelta(minutes=15):
             return None
         code = f"{secrets.randbelow(10**6):06d}"
-        c.execute(delete(resets).where(resets.c.email == email))
-        c.execute(insert(resets).values(email=email, code_hash=hash_pw(code), expires=now + timedelta(minutes=15), tries=0))
+        _store_reset(c, email, code, timedelta(minutes=15))
     return code
 
 
+def _store_reset(c, email, code, valid_for):
+    c.execute(delete(resets).where(resets.c.email == email))
+    c.execute(insert(resets).values(email=email, code_hash=hash_pw(code), expires=datetime.utcnow() + valid_for, tries=0))
+
+
 def check_reset_code(email, code):
+    """Raises TooMany after 10 wrong codes in a day, however many new codes were requested."""
     email = email.strip().lower()
+    a = _attempt("reset", email, 10, 24 * 60)
     with engine().begin() as c:
         r = c.execute(select(resets).where(resets.c.email == email)).mappings().first()
         if not r or r["expires"] < datetime.utcnow() or r["tries"] >= 5:
             return False
         if check_pw(code.strip(), r["code_hash"]):
             c.execute(delete(resets).where(resets.c.email == email))
+            c.execute(update(attempts).where(attempts.c.id == a).values(ok=True))
+            c.execute(insert(attempts).values(kind="login", key=email, ok=True, at=datetime.utcnow()))   # lifts a login lock
             return True
         c.execute(update(resets).where(resets.c.email == email).values(tries=r["tries"] + 1))
     return False
@@ -527,8 +758,11 @@ def leaderboard(track, grade, limit=10):
 
 # ---------- parents' weekly report ----------
 def set_parent_email(uid, email):
+    email = (email or "").strip(" ").lower()
+    if email and not valid_email(email):
+        raise ValueError("invalid email")
     with engine().begin() as c:
-        c.execute(update(users).where(users.c.id == uid).values(parent_email=(email or "").strip().lower() or None))
+        c.execute(update(users).where(users.c.id == uid).values(parent_email=email or None))
     return get_user(uid)
 
 

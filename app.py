@@ -1,8 +1,8 @@
 """English Ladder | سُلّم الإنجليزية — Streamlit app with a Neon Postgres database."""
-import os
 import random
 import secrets
 from datetime import date, datetime, time, timedelta
+from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -101,6 +101,7 @@ st.markdown(f"""
 .stApp textarea, .stApp [data-baseweb="select"], .stApp table, .stApp td, .stApp th {{font-family:var(--f) !important}}
 .stApp {{background:#fff; {"direction:rtl;" if rtl else ""}}}
 {".stApp p, .stApp li, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp label {text-align:right}" if rtl else ""}
+{"[data-testid=stPopoverBody] {direction:rtl; text-align:right}" if rtl else ""}
 .block-container {{max-width:1200px; padding-top:2.2rem !important}}
 header[data-testid="stHeader"] {{display:none}}
 h1, h2, h3 {{color:{M} !important; font-weight:800 !important}}
@@ -213,7 +214,7 @@ def save_prog():
     if ss.prog["xp"] >= 500:
         add_badge(3)
     if ss.user:
-        db.save_progress(ss.user["id"], ss.prog)
+        ss.prog.update(db.save_progress(ss.user["id"], ss.prog))
 
 
 def award(xp, kind=None, right=None):
@@ -261,10 +262,21 @@ ICONS = {"home": ":material/home:", "qa": ":material/flag:", "ps": ":material/fl
          "tdash": ":material/dashboard:"}
 
 
+def is_staff(u):
+    return bool(u and u["role"] in db.STAFF)
+
+
+def confirm(label, key, on_yes, args=(), ask="cf_del", **look):
+    """A button that asks before doing something that can't be undone."""
+    with st.popover(label, **look):
+        st.markdown(T(ask))
+        st.button(T("cf_yes"), key=key + "_yes", type="primary", on_click=on_yes, args=args, width="stretch")
+
+
 def pages_for(u):
     if not u:
         return ["home", "qa", "ps", "gen", "book", "account"]
-    if u["role"] == "teacher":
+    if is_staff(u):
         return ["tdash", "qa", "ps", "gen", "account"]
     return ["dash", "mine", "live", "book", "account"]
 
@@ -300,6 +312,14 @@ def sign_in(u):
     if u["role"] == "student" and not u.get("track"):
         ss[navkey()] = "account"
 
+
+if ss.user:  # role, suspension and grade always come from the database, not from the open session
+    fresh = db.get_user(ss.user["id"])
+    if not fresh or fresh["disabled"]:
+        logout()
+        ss.flash.append(("⚠️", T("l_off")))
+    else:
+        ss.user = fresh
 
 top = st.columns([3, 1, 1.6], vertical_alignment="center")
 with top[0]:
@@ -365,7 +385,7 @@ def handle_return():
         recent = o["created_at"] and datetime.utcnow() - o["created_at"] < timedelta(hours=2)
         if not ss.user and recent and db.use_login(o["txn"]):
             u = db.get_user(o["user_id"])
-            if u:
+            if u and not u["disabled"]:
                 ss.prog = db.load_progress(u["id"])
                 sign_in(u)
                 ss[navkey()] = "mine" if u["role"] == "student" else pages_for(u)[0]
@@ -629,7 +649,7 @@ def render_games(c, grade, term):
         st.info(T("g_none"), icon=":material/sports_esports:")
         return
     owned = db.unlocked_games(ss.user["id"]) if ss.user else set()
-    free = bool(ss.user and ss.user["role"] == "teacher") or has_plan()
+    free = is_staff(ss.user) or has_plan()
     groups = {}
     for g in games:
         groups.setdefault((g.get("unit") or "").strip(), []).append(g)
@@ -666,6 +686,11 @@ def game_cards(games, c, grade, term, owned, free):
             else:
                 st.button(F("g_buy", p=money(g["price"])), key=k, type="primary", on_click=buy_game, args=(g, c, grade, term),
                           icon=":material/shopping_cart:", width="stretch")
+
+
+def file_bytes(mid):
+    """Runs only when someone presses the download button."""
+    return db.material_data(mid) or b""
 
 
 # ---------------- pages ----------------
@@ -759,7 +784,7 @@ def page_curriculum(c, locked=False):
     with st.container(border=True):
         h1, h2 = st.columns([2, 1.2], vertical_alignment="center")
         h1.subheader(f"{glabel(c, g)} · {T('terms')[term - 1]}")
-        if not (ss.user and ss.user["role"] == "teacher"):
+        if not is_staff(ss.user):
             h2.button(T("book_grade"), icon=":material/event:", type="primary", width="stretch", key=f"bk_{c}",
                       on_click=go, args=("book",), kwargs=dict(book_track=0 if c == "qa" else 1, book_grade=g))
         kicons = [":material/menu_book:", ":material/edit_note:", ":material/replay:", ":material/sports_esports:", ":material/quiz:", ":material/record_voice_over:"]
@@ -781,7 +806,7 @@ def page_curriculum(c, locked=False):
                     x, y = st.columns([3, 1], vertical_alignment="center")
                     x.markdown(f"**{esc(f['title'])}**  \n{esc(f['description'] or '')}")
                     if ss.user:
-                        y.download_button(T("download"), data=db.material_data(f["id"]) or b"", file_name=f["filename"],
+                        y.download_button(T("download"), data=partial(file_bytes, f["id"]), file_name=f["filename"],
                                           mime=f["mime"], key=f"dl{f['id']}", icon=":material/download:", width="stretch")
                     else:
                         y.caption(T("files_login"))
@@ -848,10 +873,10 @@ def page_general(locked=False):
         for i in sk:
             st.markdown(f":material/check_circle: {T('tips')[i]}")
         st.caption(T("plan_note"))
-        if not (ss.user and ss.user["role"] == "teacher"):
+        if not is_staff(ss.user):
             st.button(T("gen_book"), icon=":material/event:", type="primary", width="stretch",
                       on_click=go, args=("book",), kwargs=dict(book_track=2, book_grade=LEVELS[ss.gen_lvl]))
-    if locked or (ss.user and ss.user["role"] == "teacher"):
+    if locked or is_staff(ss.user):
         lvl = ss.gen_lvl + 1
         with st.container(border=True):
             st.subheader(f":material/sports_esports: {T('kinds')[3]} · {LEVELS[lvl - 1]}")
@@ -903,7 +928,7 @@ def render_progress():
         st.markdown("".join(f"<span class='badge {'on' if i in have else ''}'>{b}</span>" for i, b in enumerate(T("bdg"))), unsafe_allow_html=True)
         tip = T("pr_tip")[0 if P["xp"] == 0 else 1 if r < 1 else 2 if r < 3 else 3]
         st.markdown(f"<p style='font:700 19px {FONT};color:{M};margin-top:14px'>{tip}</p>", unsafe_allow_html=True)
-        st.button(T("pr_reset"), on_click=reset_prog, type="tertiary")
+        confirm(T("pr_reset"), "pr_reset", reset_prog, ask="cf_reset", type="tertiary")
 
 
 def doha_now():
@@ -1032,18 +1057,13 @@ def page_booking():
             if st.form_submit_button(T("f_submit"), type="primary", width="stretch"):
                 if not name.strip() or not phone.strip():
                     st.error(T("f_err"))
+                elif not db.fits(name=name.strip(), phone=phone.strip()):
+                    st.error(T("too_long"))
                 else:
                     db.add_booking(user_id=u["id"] if u else None, name=name.strip(), phone=phone.strip(),
                                    track=D["ar"]["tracks"][tr], grade=str(gfmt(grade)), lesson_date=day, lesson_time=f"{tm:02d}:00",
                                    hours=hours, amount=HOUR_PRICE * hours)
                     st.success(F("f_ok", n=name, d=day.isoformat(), t=tfmt(tm), p=money(HOUR_PRICE * hours)))
-
-
-def teacher_code():
-    code = db.secret("TEACHER_CODE")
-    if not code and db.is_local() and not db.on_cloud():
-        code = "1234"  # local preview on a computer only; on Streamlit Cloud set TEACHER_CODE in Secrets
-    return code
 
 
 def track_inputs(prefix, track=None, grade=None):
@@ -1080,8 +1100,8 @@ def track_form():
         with st.form("parent"):
             pe = st.text_input(T("par_mail"), value=u.get("parent_email") or "")
             if st.form_submit_button(T("save"), icon=":material/save:"):
-                if pe.strip() and "@" not in pe:
-                    st.error(T("r_fill"))
+                if pe.strip() and not db.valid_email(pe.strip()):
+                    st.error(T("bad_mail"))
                 else:
                     ss.user = db.set_parent_email(u["id"], pe)
                     st.success(T("saved"))
@@ -1096,8 +1116,16 @@ def page_account():
                 em = st.text_input(T("l_mail"))
                 pw = st.text_input(T("l_pass"), type="password")
                 if st.form_submit_button(T("l_btn"), type="primary", width="stretch"):
-                    u = db.login(em, pw)
-                    if u:
+                    u, wait = None, 0
+                    try:
+                        u = db.login(em, pw)
+                    except db.TooMany as e:
+                        wait = e.minutes
+                    if wait:
+                        st.error(F("too_many", m=num(wait)))
+                    elif u and u["disabled"]:
+                        st.error(T("l_off"))
+                    elif u:
                         ss.prog = db.load_progress(u["id"])
                         sign_in(u)
                         st.rerun()
@@ -1110,29 +1138,34 @@ def page_account():
                     with st.form("fp_send_f", clear_on_submit=False):
                         sem = st.text_input(T("l_mail"), key="fp_send_mail")
                         if st.form_submit_button(T("fp_send"), icon=":material/mail:", width="stretch") and sem.strip():
-                            code = db.new_reset_code(sem)
                             try:
+                                code = db.new_reset_code(sem)
                                 if code:
                                     mailer.send(sem.strip(), T("fp_mail_subj"), F("fp_mail_body", c=code))
                                 st.success(T("fp_sent"))
+                            except db.TooMany as e:
+                                st.error(F("too_many", m=num(e.minutes)))
                             except Exception:
                                 st.error(T("fp_mail_err"))
                 with st.form("forgot", clear_on_submit=True):
                     fem = st.text_input(T("l_mail"))
-                    fcode = st.text_input(T("fp_code") if mail_on else T("t_code"), type="password")
+                    fcode = st.text_input(T("fp_code"), type="password")
                     fpw = st.text_input(T("fp_new"), type="password")
                     if st.form_submit_button(T("fp_btn"), width="stretch"):
-                        is_teacher = bool(teacher_code()) and fcode == teacher_code()
                         if not (fem.strip() and fpw and fcode):
                             st.error(T("r_fill"))
                         elif len(fpw) < 8:
                             st.error(T("r_short"))
-                        elif not is_teacher and not (mail_on and db.check_reset_code(fem, fcode)):
-                            st.error(T("fp_bad") if mail_on else T("r_code"))
-                        elif not db.reset_password(fem, fpw):
-                            st.error(T("fp_none"))
+                        elif not db.fits(password=fpw):
+                            st.error(T("too_long"))
                         else:
-                            st.success(T("fp_ok"))
+                            try:
+                                if db.check_reset_code(fem, fcode) and db.reset_password(fem, fpw):
+                                    st.success(T("fp_ok"))
+                                else:
+                                    st.error(T("fp_bad"))
+                            except db.TooMany as e:
+                                st.error(F("too_many", m=num(e.minutes)))
         with r.container(border=True):
             st.subheader(f":material/person_add: {T('acc_reg')}")
             role = st.segmented_control(T("role"), options=["student", "teacher"], default="student", key="reg_role",
@@ -1148,12 +1181,14 @@ def page_account():
                         st.error(T("r_fill"))
                     elif len(pw) < 8:
                         st.error(T("r_short"))
-                    elif role == "teacher" and (not teacher_code() or code != teacher_code()):
-                        st.error(T("r_code"))
+                    elif not db.valid_email(em.strip()):
+                        st.error(T("bad_mail"))
+                    elif not db.fits(name=nm.strip(), password=pw):
+                        st.error(T("too_long"))
                     else:
-                        u = db.create_user(nm, em, pw, role, tr, g)
+                        u = db.create_user(nm, em, pw, role, tr, g, invite=code)
                         if not u:
-                            st.error(T("r_exists"))
+                            st.error(T("r_code") if role == "teacher" else T("r_exists"))
                         else:
                             ss.prog = db.load_progress(u["id"])
                             sign_in(u)
@@ -1164,11 +1199,24 @@ def page_account():
 
     u = ss.user
     st.title(F("hello", n=u["name"]))
-    st.write(T("welcome_t" if u["role"] == "teacher" else "welcome_s"))
+    st.write(T("welcome_t" if is_staff(u) else "welcome_s"))
     if u["role"] == "student":
         track_form()
     else:
         st.button(T("pages")["tdash"], icon=":material/dashboard:", on_click=go, args=("tdash",), type="primary")
+    if db.can_claim_owner(u):
+        with st.form("own"):
+            st.subheader(f":material/shield_person: {T('own_h')}")
+            code = st.text_input(T("own_code"), type="password", key="own_code")
+            if st.form_submit_button(T("own_go"), type="primary"):
+                try:
+                    if db.claim_owner(u["id"], code):
+                        ss.nav_owner = "tdash"
+                        ss.flash.append(("✅", T("own_ok")))
+                        st.rerun()
+                    st.error(T("own_bad"))
+                except db.TooMany as e:
+                    st.error(F("too_many", m=num(e.minutes)))
 
 
 def cur_name(c):
@@ -1179,6 +1227,13 @@ def clean(x):
     if x is None or (isinstance(x, float) and x != x):
         return ""
     return str(x).strip()
+
+
+def drop_game(gid):
+    gone = db.delete_game(gid)
+    ss.ge_after = "new" if gone else gid
+    ss.ge_ver += 1
+    ss.flash.append(("🗑️", T("ge_deleted")) if gone else ("🙈", T("ge_hidden")))
 
 
 def games_editor():
@@ -1245,6 +1300,8 @@ def games_editor():
                 st.error(T("ge_err"))
             elif gtype == "link" and not url.startswith("https://"):
                 st.error(T("ge_err_url"))
+            elif not db.fits(title=title.strip(), unit=unit.strip(), url=url):
+                st.error(T("too_long"))
             else:
                 gid = db.save_game(g["id"] if g else None, curriculum=cur, grade=grade, term=term, title=title.strip(), gtype=gtype,
                                    questions=qs if gtype != "link" else [], url=url, price=int(price), active=active,
@@ -1253,12 +1310,9 @@ def games_editor():
                 ss.ge_ver += 1
                 ss.flash.append(("✅", T("ge_saved")))
                 st.rerun()
-        if g and s2.button(T("ge_del"), icon=":material/delete:", key="d" + k, width="stretch"):
-            db.delete_game(g["id"])
-            ss.ge_after = "new"
-            ss.ge_ver += 1
-            ss.flash.append(("🗑️", T("ge_deleted")))
-            st.rerun()
+        if g:
+            with s2:
+                confirm(T("ge_del"), "d" + k, drop_game, (g["id"],), ask="cf_game", icon=":material/delete:", width="stretch")
 
 
 def live_editor():
@@ -1276,6 +1330,8 @@ def live_editor():
         if st.form_submit_button(T("lv_add"), type="primary", icon=":material/add:"):
             if not title.strip():
                 st.error(T("r_fill"))
+            elif not db.fits(title=title.strip(), url=url):
+                st.error(T("too_long"))
             else:
                 if not url.startswith("https://"):
                     url = f"https://meet.jit.si/EnglishLadder-{secrets.token_hex(5)}"
@@ -1291,7 +1347,48 @@ def live_editor():
         who = cur_name(ls["curriculum"]) + ("" if not ls["grade"] else " · " + glabel(ls["curriculum"], ls["grade"]))
         x.markdown(f"**{esc(ls['title'])}** · {who}  \n{F('lv_when', d=num(t.strftime('%Y-%m-%d')), t=num(t.strftime('%H:%M')))}")
         y.link_button(T("lv_join"), ls["url"], icon=":material/open_in_new:", width="stretch")
-        z.button("", key=f"dlv{ls['id']}", on_click=db.delete_live, args=(ls["id"],), icon=":material/delete:")
+        with z:
+            confirm("", f"dlv{ls['id']}", db.delete_live, (ls["id"],), icon=":material/delete:")
+
+
+def team_panel(u):
+    """Owner only: invite teachers, suspend or restore them, and hand out one-time password codes."""
+    st.subheader(f":material/person_add: {T('inv_h')}")
+    st.caption(T("inv_p"))
+    with st.form("invite", clear_on_submit=True):
+        em = st.text_input(T("l_mail"), key="inv_mail")
+        if st.form_submit_button(T("inv_go"), type="primary"):
+            if db.valid_email(em.strip()):
+                st.success(F("inv_ok", e=em.strip()))
+                st.code(db.create_invite(u["id"], em), language=None)
+            else:
+                st.error(T("bad_mail"))
+    for i in db.list_invites(u["id"]):
+        x, y = st.columns([4, 1], vertical_alignment="center")
+        x.markdown(f"{esc(i['email'])} · {F('inv_until', d=num(i['expires'].strftime('%Y-%m-%d')))}")
+        with y:
+            confirm(T("inv_x"), f"inv_x{i['id']}", db.revoke_invite, (u["id"], i["id"]), ask="cf_inv")
+    st.subheader(f":material/group: {T('tm_h')}")
+    for t in db.list_staff(u["id"]):
+        x, y = st.columns([4, 1], vertical_alignment="center")
+        state = T("own_role") if t["role"] == "owner" else T("tm_off") if t["disabled"] else T("tm_on")
+        x.markdown(f"**{esc(t['name'])}** · {esc(t['email'])} · {state}")
+        if t["role"] == "teacher" and t["disabled"]:
+            y.button(T("tm_back"), key=f"tm{t['id']}", on_click=db.set_disabled, args=(u["id"], t["id"], False), width="stretch")
+        elif t["role"] == "teacher":
+            with y:
+                confirm(T("tm_stop"), f"tm{t['id']}", db.set_disabled, (u["id"], t["id"], True), ask="cf_stop")
+    st.subheader(f":material/key: {T('rc_h')}")
+    st.caption(T("rc_p"))
+    with st.form("owner_reset", clear_on_submit=True):
+        em = st.text_input(T("l_mail"), key="rc_mail")
+        if st.form_submit_button(T("rc_go")):
+            code = db.issue_reset_code(u["id"], em)
+            if code:
+                st.success(F("rc_ok", e=em.strip()))
+                st.code(code, language=None)
+            else:
+                st.error(T("fp_none"))
 
 
 def page_teacher():
@@ -1300,9 +1397,14 @@ def page_teacher():
     n, income, studs = db.purchase_stats()
     m = st.columns(3)
     m[0].metric(T("d_n_tests"), num(n))
-    m[1].metric(T("d_income"), money(income))
+    if u["role"] == "owner" or not db.has_owner():
+        m[1].metric(T("d_income"), money(income))
     m[2].metric(T("d_students"), num(studs))
-    tb, tl, tg, tu, tf, tr = st.tabs([T("d_book"), T("d_live"), T("d_games"), T("d_up"), T("d_files"), T("d_reviews")])
+    names = [T("d_book"), T("d_live"), T("d_games"), T("d_up"), T("d_files"), T("d_reviews")]
+    tb, tl, tg, tu, tf, tr, *team = st.tabs(names + ([T("d_team")] if u["role"] == "owner" else []))
+    if team:
+        with team[0]:
+            team_panel(u)
     with tr:
         rows = db.list_reviews()
         if not rows:
@@ -1312,7 +1414,8 @@ def page_teacher():
             x.markdown(f"{'★' * (r['stars'] or 5)} **{esc(r['name'])}** · {T('rv_live') if r['approved'] else T('rv_pending')}  \n{esc(r['text'])}")
             y.button(T("rv_hide") if r["approved"] else T("rv_approve"), key=f"rva{r['id']}", on_click=db.set_review,
                      args=(r["id"], not r["approved"]), width="stretch")
-            z.button("", key=f"rvd{r['id']}", on_click=db.delete_review, args=(r["id"],), icon=":material/delete:")
+            with z:
+                confirm("", f"rvd{r['id']}", db.delete_review, (r["id"],), icon=":material/delete:")
     with tb:
         rows = db.list_bookings()
         if not rows:
@@ -1347,6 +1450,8 @@ def page_teacher():
             if st.form_submit_button(T("d_upbtn"), type="primary"):
                 if not (title.strip() and up):
                     st.error(T("r_fill"))
+                elif not db.fits(title=title.strip(), description=desc.strip()):
+                    st.error(T("too_long"))
                 elif up.size > 8 * 1024 * 1024:
                     st.error(T("d_big"))
                 else:
@@ -1355,13 +1460,16 @@ def page_teacher():
                     st.success(T("d_upok"))
     with tf:
         files = db.list_materials()
+        free_for_all = u["role"] == "owner" or not db.has_owner()
         if not files:
             st.info(T("d_none"))
         for f in files:
             x, y = st.columns([4, 1], vertical_alignment="center")
             x.markdown(f"**{esc(f['title'])}** · {cur_name(f['curriculum'])} · {gname(f['grade'])} · {T('terms')[(f['term'] or 1) - 1]} · "
                        f"{T('kinds')[KINDS.index(f['kind'])]}  \n{esc(f['filename'])}")
-            y.button(T("d_del"), key=f"del{f['id']}", on_click=db.delete_material, args=(f["id"],), icon=":material/delete:")
+            if free_for_all or f["uploaded_by"] == u["id"]:
+                with y:
+                    confirm(T("d_del"), f"del{f['id']}", db.delete_material, (f["id"], u["id"]), icon=":material/delete:")
 
 
 # ---------------- placement test ----------------

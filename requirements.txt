@@ -1,6 +1,6 @@
-streamlit>=1.68
-sqlalchemy>=2.0
-psycopg2-binary>=2.9
-pandas
-requests
-openpyxl
+streamlit==1.69.0
+sqlalchemy==2.1.10
+psycopg2-binary==2.9.13
+pandas==3.1.2
+requests==2.34.2
+openpyxl==3.1.5
