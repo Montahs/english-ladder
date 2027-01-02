@@ -137,16 +137,6 @@ D = {
 STAGES = {"qa": [[1, 2, 3, 4, 5, 6], [7, 8, 9], [10, 11, 12]], "ps": [[1, 2, 3, 4], [5, 6, 7, 8, 9, 10], [11, 12]]}
 KINDS = ["notes", "books", "review", "games", "tests", "speak"]
 
-VOCAB = {
- "low": [("cat", "قطة"), ("book", "كتاب"), ("red", "أحمر"), ("apple", "تفاحة"), ("school", "مدرسة"), ("sun", "شمس"), ("mother", "أم"), ("happy", "سعيد"), ("water", "ماء"), ("door", "باب"), ("big", "كبير"), ("bird", "طائر")],
- "mid": [("journey", "رحلة"), ("healthy", "صحي"), ("environment", "بيئة"), ("invent", "يخترع"), ("library", "مكتبة"), ("describe", "يصف"), ("desert", "صحراء"), ("festival", "مهرجان"), ("neighbour", "جار"), ("explore", "يستكشف"), ("careful", "حذر"), ("culture", "ثقافة")],
- "high": [("achievement", "إنجاز"), ("sustainable", "مستدام"), ("consequence", "عاقبة"), ("heritage", "تراث"), ("persuade", "يُقنع"), ("significant", "مهم / ملحوظ"), ("innovation", "ابتكار"), ("reluctant", "متردد"), ("evidence", "دليل"), ("contribute", "يساهم"), ("ambition", "طموح"), ("analyse", "يحلل")],
-}
-SENTENCES = {
- "low": ["I like my cat", "This is a red apple", "We go to school", "The sun is big", "My mother is happy"],
- "mid": ["She is reading a book in the library", "We went on a journey to the desert", "They visited a cultural festival", "Eating vegetables keeps us healthy", "He wants to explore the world"],
- "high": ["Hard work leads to great achievement", "We must protect our cultural heritage", "Innovation makes life easier for everyone", "She was reluctant to accept the offer", "Every student can contribute to society"],
-}
 
 
 def level_of(grade):
@@ -247,7 +237,7 @@ D["ar"].update({
  "fp_code": "الرمز من البريد أو من إدارة الموقع", "fp_bad": "الرمز غير صحيح أو انتهت صلاحيته.",
  "fp_mail_subj": "رمز تغيير كلمة المرور · سُلّم الإنجليزية", "fp_mail_body": "رمز تغيير كلمة المرور في سُلّم الإنجليزية هو: {c}\nالرمز صالح ١٥ دقيقة. إذا لم تطلبه فتجاهل هذه الرسالة.",
  "fp_mail_err": "تعذّر إرسال البريد الآن. حاول لاحقًا، أو اطلب من المعلم تغيير كلمة المرور.",
- "pl_h": "اختبار تحديد المستوى", "pl_p": "١٥ سؤالًا قصيرًا تبدأ سهلة ثم تصعب، ليضعك الموقع في المستوى المناسب لك. لا يوجد نجاح أو رسوب، أجب بما تعرفه فقط.",
+ "pl_h": "اختبار تحديد المستوى", "pl_p": "٢٠ سؤالًا قصيرًا تبدأ سهلة ثم تصعب، ليضعك الموقع في المستوى المناسب لك. لا يوجد نجاح أو رسوب، أجب بما تعرفه فقط.",
  "pl_skip": "تخطَّ الآن", "pl_done": "مستواك المناسب: {l}", "pl_done_p": "وضعناك في هذا المستوى، وستجد ألعابه وخطته في «منهاجي». يمكنك إعادة الاختبار من «حسابي» في أي وقت.",
  "pl_go": "ابدأ التعلّم", "pl_btn": "اختبار تحديد المستوى", "pl_score": "أجبت {s} من {n} إجابة صحيحة",
  "pay_now": "ادفع الآن · {p}", "pay_box": "اضغط «ادفع الآن» لتفتح صفحة الدفع الآمن من SkipCash (بطاقة بنكية أو Apple Pay). بعد الدفع ترجع إلى الموقع وتجد ما اشتريته مفتوحًا.",
@@ -351,7 +341,7 @@ D["en"].update({
  "fp_code": "Code from the email or the site owner", "fp_bad": "Wrong or expired code.",
  "fp_mail_subj": "Your password code · English Ladder", "fp_mail_body": "Your English Ladder password code is: {c}\nIt is valid for 15 minutes. If you didn't ask for it, ignore this email.",
  "fp_mail_err": "Couldn't send the email right now. Try later, or ask your teacher to reset your password.",
- "pl_h": "Placement test", "pl_p": "15 short questions, from easy to hard, so the site can put you at the right level. There's no pass or fail: just answer what you know.",
+ "pl_h": "Placement test", "pl_p": "20 short questions, from easy to hard, so the site can put you at the right level. There's no pass or fail: just answer what you know.",
  "pl_skip": "Skip for now", "pl_done": "Your level: {l}", "pl_done_p": "You're now at this level; its games and plan are in “My curriculum”. You can retake the test from “My account” anytime.",
  "pl_go": "Start learning", "pl_btn": "Placement test", "pl_score": "{s} of {n} correct",
  "pay_now": "Pay now · {p}", "pay_box": "Press “Pay now” to open SkipCash's secure payment page (bank card or Apple Pay). After paying you return to the site and your purchase is unlocked.",
@@ -373,7 +363,8 @@ def q(qs, a, *w):
     return {"q": qs, "a": a, "w": list(w)}
 
 
-# Starter games written for the site; the teacher edits them from the dashboard.
+# The first release's starter games: these 12 sets were repeated across every grade. They are kept only to recognise
+# untouched copies in an existing database (db._first_release). New games and tests come from questions.py.
 SEED = {
  ("low", 1): {
   "mcq": [q("What colour is the sun?", "yellow", "blue", "green", "black"), q("A cat says ___.", "meow", "woof", "moo", "quack"),
@@ -484,4 +475,46 @@ D["en"].update({
  "l_ended": "Your session ended. Please log in again.",
  "se_h": "Password and devices", "se_old": "Current password", "se_ok": "Password changed, and your other devices were signed out.",
  "se_bad": "The current password is wrong.", "se_all": "Log out of all devices",
+})
+
+# ---------------- question bank ----------------
+D["ar"].update({
+ "bank_note": "الأسئلة إنجليزية عامة متدرجة حسب المستوى، وليست منقولة من الكتاب المدرسي.",
+ "tests_note": "سعر الاختبار الواحد ٩ ريالات، وله محاولة واحدة. إذا خرجت قبل نهايته فستكمل من السؤال نفسه. وقد تتكرر أسئلة بين اختبارات الفصل الواحد.",
+ "tests_bank": "تبدأ الأسئلة سهلة ثم تتدرج، وترى في النهاية شرح أخطائك.",
+ "tests": [("اختبار قصير · مفردات", "١٠ كلمات من مستوى صفّك"), ("اختبار قصير · قواعد", "١٠ أسئلة"),
+           ("اختبار تجريبي · منتصف الفصل", "٢٠ سؤالًا: قواعد ومفردات ومحادثة وقراءة"), ("اختبار تجريبي · نهاية الفصل", "٣٠ سؤالًا: كل مهارات الفصل")],
+ "t_soon": "هذا الاختبار غير متاح بعد، لأن أسئلته لم تكتمل.", "t_moved": "تابعت هذا الاختبار من شاشة أخرى. افتحه من جديد لتكمل من آخر سؤال.",
+ "rev_h": "راجع أخطاءك ({n})", "rev_you": "إجابتك: {a}",
+ "g_note": "سعر اللعبة {p}، تدفعه مرة واحدة وتلعبها بعدها متى شئت. لكل لعبة حد من النقاط في اليوم، ويتجدد غدًا.",
+ "lb_p": "أكثر الطلاب نقاطًا في {g} خلال آخر ٣٠ يومًا. العب كل يوم لتصعد في القائمة!",
+ "skill_names": {"grammar": "قواعد", "vocabulary": "مفردات", "conversation": "محادثة", "reading": "قراءة وفهم"},
+ "ge_skill": "المهارة", "ge_level": "الصعوبة", "ge_level_help": "١ سهل، ٢ متوسط، ٣ صعب. تبدأ الاختبارات بالأسهل.", "ge_why": "شرح الإجابة",
+ "ge_help_mcq": "كل صف سؤال: السؤال والإجابة الصحيحة وثلاثة خيارات خاطئة مختلفة. المهارة تحدد الاختبار الذي يدخله السؤال، والشرح يظهر للطالب إذا أخطأ.",
+ "ge_help_order": "اكتب كل جملة صحيحة في صف. إذا كان لها ترتيب صحيح آخر، فاكتبه بعد علامة / وبالكلمات نفسها.",
+ "ge_import_help": "الأعمدة بالترتيب: السؤال، الإجابة الصحيحة، ثلاثة خيارات خاطئة، ثم اختياريًا: المهارة (grammar أو vocabulary أو conversation أو reading)، الصعوبة (1 إلى 3)، الشرح. السطر الأول عناوين.",
+ "ge_bad": "صفوف ناقصة أو فيها خيار مكرر: {n}. أكملها أو احذفها، فلن تُحفظ اللعبة قبل ذلك.",
+ "ge_bad_s": "صفوف تحتاج إلى تصحيح: {n}. الجملة كلمتان على الأقل، والترتيب الآخر يستعمل الكلمات نفسها.",
+ "sg_p": "**بنك الأسئلة الجديد:** {n} لعبة جاهزة مختلفة لكل صف وفصل. ستُخفى {h} لعبة قديمة مكررة لم يعدّلها أحد، ولن يُحذف شيء. من اشترى لعبة قديمة تبقى مفتوحة له.",
+ "sg_go": "أضف الألعاب الجديدة", "cf_sg": "هل راجع معلم عيّنة من الأسئلة؟ ستظهر الألعاب للطلاب فورًا.", "sg_done": "أُضيفت {n} لعبة، وأُخفيت {h}.",
+})
+D["en"].update({
+ "bank_note": "Questions are general English graded by level. They aren't taken from the school textbook.",
+ "tests_note": "Each test costs QAR 9 and gives one try. If you leave early, you continue from the same question. Tests of the same term may share questions.",
+ "tests_bank": "Questions go from easy to hard, and your mistakes are explained at the end.",
+ "tests": [("Quick vocabulary test", "10 words at your grade's level"), ("Quick grammar test", "10 questions"),
+           ("Mock mid-term test", "20 questions: grammar, vocabulary, conversation, reading"), ("Mock end-of-term test", "30 questions: every skill of the term")],
+ "t_soon": "Not available yet: this test doesn't have enough questions.", "t_moved": "You continued this test on another screen. Open it again to go on from the last question.",
+ "rev_h": "Review your mistakes ({n})", "rev_you": "You answered: {a}",
+ "g_note": "Each game costs {p}, paid once, then play it anytime. Every game has a daily points limit that renews tomorrow.",
+ "lb_p": "Students with the most points in {g} over the last 30 days. Play every day to climb!",
+ "skill_names": {"grammar": "Grammar", "vocabulary": "Vocabulary", "conversation": "Conversation", "reading": "Reading"},
+ "ge_skill": "Skill", "ge_level": "Difficulty", "ge_level_help": "1 easy, 2 medium, 3 hard. Tests start with the easiest.", "ge_why": "Why it's right",
+ "ge_help_mcq": "One question per row: the question, the right answer and three different wrong options. The skill decides which test uses it, and students see the explanation when they get it wrong.",
+ "ge_help_order": "One correct sentence per row. If another order is also correct, write it after a / using the same words.",
+ "ge_import_help": "Columns in order: question, correct answer, three wrong options, then optionally: skill (grammar, vocabulary, conversation or reading), difficulty (1 to 3), explanation. First row is headers.",
+ "ge_bad": "Incomplete rows, or rows with a repeated option: {n}. Complete or delete them; the game can't be saved until then.",
+ "ge_bad_s": "Rows to fix: {n}. A sentence needs at least two words, and another order must use the same words.",
+ "sg_p": "**New question bank:** {n} ready-made games, different for each grade and term. {h} old repeated games nobody edited will be hidden; nothing is deleted. Students who bought an old game keep it.",
+ "sg_go": "Add the new games", "cf_sg": "Has a teacher reviewed a sample of the questions? Students will see the games at once.", "sg_done": "Added {n} games and hid {h}.",
 })

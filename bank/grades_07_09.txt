@@ -1,0 +1,198 @@
+= 7 1 B1 Achievements and experiences
+g1 perf_since|I have known Salma ___ 2019.|since|for|from|during
+g1 perf_since|They have lived in this flat ___ ten years.|for|since|from|ago
+g2 perf_past|When ___ your first medal?|did you win|have you won|you won|do you won
+g2 perf|Nobody in my family ___ ever been to Japan.|has|have|is|was
+g2 perf_cont|She's tired because she has been ___ all day.|studying|studied|study|to study
+g2 past_cont|We were crossing the road when we ___ the accident.|saw|were seeing|have seen|see
+g2 past_cont|The students were chatting while the teacher ___ the answers.|was writing|wrote down to|has written|writes
+g3 used_to|I ___ be afraid of dogs, but now I love them.|used to|am used to|use to|was used
+g2 sup|That was the ___ exam I've ever taken.|hardest|harder|most hard|hard
+g3 comp_as|He isn't ___ his brother.|as tall as|as taller as|tall as|so tall than
+g2 adv|The team played ___ and lost the match.|badly|bad|worse than|worst
+g2 rel|The athlete ___ won the race is from Gaza.|who|which|whose|whom she
+g3 rel|I met a girl ___ father is an astronaut.|whose|who|which|who's
+g3 be_able|After months of practice, she ___ to swim across the lake.|was able|could|can|able
+g2 prep_adj|I'm really proud ___ my sister.|of|on|for|with
+v2|To reach a goal after hard work is to ___ it.|achieve|avoid|forget|borrow
+v2|The person who wins a competition is the ___.|champion|coach|referee|spectator
+v2|Someone who never gives up is ___.|determined|careless|selfish|lazy
+v2|The team needs a new ___ to train the players.|coach|patient|customer|author
+v2|He got a gold ___ for the long jump.|medal|metal|model|middle
+v2|The ___ was 3–1 at the end of the match.|score|number line|mark sheet|price
+v2|If you take part in an event, you ___ in it.|participate|cancel|arrange|refuse
+v3|She broke the world ___ in the 100 metres.|record|rule|report|prize
+f1|"I passed all my exams!" "___"|Congratulations! Well done.|What a pity.|Don't mention it.|Never mind.
+f2|"Have you ever tried rock climbing?" "___"|No, but I'd love to.|Yes, I'd tried tomorrow.|No, it's a rock.|Yes, please.
+f2|You want to interrupt politely. You say: "___"|Sorry, can I say something?|Stop talking now!|You are wrong.|Be quiet.
+r2|"Although he lost the use of his legs at twelve, Karim now competes in wheelchair races around the world." Karim is an example of ___.|determination|bad luck only|laziness|jealousy
+r2|"Tickets are free for children under five. Students pay half price." Who pays nothing?|a four-year-old child|a student|a teacher|a ten-year-old child
+r3|"At first I hated running. By March, I was looking forward to it every morning." How did the writer's feelings change?|from dislike to enjoyment|from love to hate|from fear to anger|they stayed the same
+r3|"The museum had expected 200 visitors. In the end, 650 people came." The number of visitors was ___.|higher than expected|lower than expected|exactly as expected|not counted
+w|achieve=يحقق;champion=بطل;medal=ميدالية;coach=مدرّب;determined=مصمّم;goal=هدف;compete=يتنافس;proud=فخور;experience=تجربة;practice=تدريب;success=نجاح;audience=جمهور
+o|I have known her since 2019;She has been studying all day;I used to be afraid of dogs;He isn't as tall as his brother;I met a girl whose father is an astronaut;We were eating when the lights went out/When the lights went out we were eating;I am proud of my sister;The team played badly and lost
+= 7 2 B1 Media and everyday problems
+g1 cond1|If you don't hurry, we ___ the beginning of the film.|will miss|missed|would miss|missing
+g2 cond2|If I had wings, I ___ over the sea.|would fly|will fly|flew|fly
+g2 cond2|What would you do if you ___ a wallet in the street?|found|find|will find|have found
+g2 pass_past|This photo ___ by a famous photographer in 1950.|was taken|took|is taking|has took
+g2 pass_pres|The news ___ every hour on this channel.|is broadcast|broadcasts it|are broadcast|broadcasting
+g2 rep_say|She said that she ___ tired.|was|is being|were|be
+g3 rep_say|"I like your idea," he said. He said that he ___ my idea.|liked|likes to|is liking|like
+g2 rep_tell|He ___ me that the shop was closed.|told|said|spoke|talked
+g2 ger|Would you mind ___ the window?|closing|close|to close|closed
+g2 ger|He apologised for ___ late.|being|be|to be|was
+g2 inf|The teacher asked us ___ our phones away.|to put|put|putting|puts
+g3 both|___ of my parents speaks French. They only speak Arabic.|Neither|Both|Either one|None one
+g2 so_such|It was ___ a boring programme that I fell asleep.|such|so|too|very
+g2 so_such|The film was ___ funny that we couldn't stop laughing.|so|such|too|enough
+g3 tag|You've seen this advert before, ___?|haven't you|don't you|didn't you|aren't you
+v2|The person who writes news stories is a ___.|journalist|chemist|cashier|plumber
+v2|The title of a newspaper story is the ___.|headline|deadline|hairline|skyline
+v2|Something that everyone is talking about online has gone ___.|viral|missing|bankrupt|wild animal
+v2|A story that is not true is ___.|fake|accurate|recent|local
+v2|An ___ tries to make you buy something.|advertisement|argument|apartment|adventure
+v2|When two people disagree and shout, they ___.|argue|agree|arrange|applaud
+v2|To say sorry is to ___.|apologise|appear|approve|apply
+v3|To solve a problem you need to find a ___.|solution|question mark|situation|pollution
+f2|"I'm sorry I forgot your birthday." "___"|That's all right. Don't worry.|You're welcome.|Yes, please.|The same to you.
+f2|"Could you turn the volume down, please?" "___"|Of course, sorry about that.|No, it's volume.|Yes, I could last week.|It's a radio.
+f2|In a shop: "This radio doesn't work. ___"|I'd like a refund, please.|I love it.|Keep the change.|It fits me well.
+r2|"The website said the actor had died, but he posted a video the next morning." The website's story was ___.|false|old|sad but true|funny
+r2|"Before sharing a story, check who wrote it and when." The writer wants readers to be ___.|careful|fast|silent|famous
+r3|"The advert promises perfect teeth in two days. In tiny letters at the bottom it says: results may vary." What does the small text suggest?|It may not work for everyone.|It always works.|It is free.|It works in one day.
+r3|"Hanan doesn't watch the news before bed because it keeps her awake." Why does she avoid it?|It makes it hard to sleep.|It is too long.|Her TV is broken.|She works at night.
+w|news=أخبار;journalist=صحفي;headline=عنوان رئيسي;advertisement=إعلان;argue=يتجادل;apologise=يعتذر;solution=حل;programme=برنامج;channel=قناة;opinion=رأي;fake=مزيّف;neither=ولا واحد منهما
+o|If I had wings I would fly/I would fly if I had wings;This photo was taken in 1950;She said that she was tired;He apologised for being late;The film was so funny;Would you mind closing the window;The teacher asked us to listen;He told me that the shop was closed
+= 8 1 B1 Science, discovery and change
+g1 pass_past|Penicillin ___ in 1928.|was discovered|discovered|is discovered|has discovered
+g2 pass_perf|Many new species ___ found this year.|have been|has been|were being to|have
+g2 pass_mod|The experiment must ___ carefully.|be done|do|been done|being done
+g3 pass_cont|The laboratory ___ at the moment, so we can't use it.|is being cleaned|is cleaning|has cleaned|cleaned
+g2 past_perf|When we got to the cinema, the film ___ already started.|had|has|was|did
+g2 past_perf|She couldn't get in because she ___ her key.|had lost|has lost|loses|was losing
+g2 will_pred|Scientists think people ___ live on Mars one day.|might|must to|ought|are
+g2 fut_cont|This time tomorrow we ___ to London.|will be flying|will flying|flew|have flown
+g3 cond2|If the Earth ___ no atmosphere, we couldn't breathe.|had|has|will have|would have
+g2 quest_ind|Could you tell me where ___?|the lab is|is the lab|does the lab|the lab
+g3 quest_ind|I don't know what time ___.|the lecture starts|does the lecture start|starts the lecture|is the lecture start
+g2 art_zero|Which sentence about water in general is correct?|Water boils at 100 degrees.|A water boils at 100 degrees.|The waters boils at 100 degrees.|Waters boil at a 100 degrees.
+g2 conj_although|___ it was raining, the experiment continued outside.|Although|Because|So|Despite
+g3 conj_despite|___ the bad results, they didn't give up.|Despite|Although|However|Because
+g2 purpose|He wore gloves ___ protect his hands.|in order to|so that|for|because
+v2|A test that scientists do to learn something is an ___.|experiment|experience|expression|expert
+v2|The room where scientists work is a ___.|laboratory|lavatory|library|gallery
+v2|A scientific idea that has not yet been proved is a ___.|theory|diary|battery|century
+v2|The force that pulls things down to the ground is ___.|gravity|electricity|energy drink|speed
+v2|A person who studies the stars is an ___.|astronomer|architect|accountant|artist
+v3|Results you can see and measure are ___.|evidence|guesses|rumours|opinions
+v2|To look at something very closely to learn about it is to ___ it.|examine|ignore|exchange|escape
+v2|We use a ___ to see tiny things.|microscope|telescope|microphone|thermometer
+f2|"In my opinion, space travel is a waste of money." "___"|I'm not sure I agree with you.|I'm a traveller.|It's in space.|You're welcome.
+f2|You want to check you understood. You say: "___"|So do you mean that it is dangerous?|I don't care.|That's enough.|Good luck.
+f2|"Do you mind if I open the window?" "___"|Not at all, go ahead.|Yes, please do it never.|I am a window.|Yes, I open.
+r2|"Al-Hasan Ibn al-Haytham studied light and showed that we see because light enters the eye." What did he study?|how we see|how plants grow|how ships sail|how metal melts
+r3|"The medicine worked well on mice. However, it has not been tested on people yet." What can we say about the medicine?|We don't know if it works on people.|It is safe for everybody.|It killed the mice.|It is sold in shops.
+r2|"Marie Curie was the first person to win two Nobel Prizes." Before her, how many people had won two?|none|one|two|many
+r3|"The more we learn about the brain, the more questions we have." The writer thinks the brain is ___.|still a mystery|fully understood|easy to study|not important
+w|discover=يكتشف;experiment=تجربة علمية;laboratory=مختبر;theory=نظرية;gravity=جاذبية;invention=اختراع;research=بحث;result=نتيجة;measure=يقيس;temperature=درجة الحرارة;species=نوع حيّ;although=على الرغم من أن
+o|The film had already started;The experiment must be done carefully;We will be flying to London;I don't know what time it starts;He wore gloves to protect his hands;She had lost her key;The laboratory is being cleaned;Many new species have been found
+= 8 2 B1 Culture and society
+g1 perf_cont|How long ___ you been learning English?|have|has|are|did
+g2 modal_ded|The lights are off. They ___ be at home.|can't|must|should|might to
+g2 modal_ded|She has three cars and a big house. She ___ be rich.|must|can't|mustn't|needn't
+g2 modal_past|You ___ have told me. I was worried!|should|must to|can|ought
+g2 wish|I wish I ___ speak Spanish.|could|can|will|may
+g3 wish|He wishes he ___ so much work to do.|didn't have|doesn't have|hasn't|won't have
+g2 ger_inf|I'll never forget ___ the sea for the first time.|seeing|see|to seeing|saw
+g3 ger_inf|Please remember ___ the door when you leave.|to lock|locking up it|lock|locked
+g2 get_used|I can't get used to ___ on the left.|driving|drive|drove|be driving
+g2 rel_def|The house in ___ my grandfather was born is now a museum.|which|that|where|who
+g3 rel_def|My uncle, ___ lives in Jenin, is a potter.|who|that|which|he
+g2 caus|We ___ our house painted last month.|had|did|made|were
+g2 quant|___ people know the history of this song.|Few|Little|Much|A little
+g3 refl|She designed the dress ___.|herself|her|hers|by own
+g2 prep_verb|This song reminds me ___ my childhood.|of|about|from|to
+v2|Something passed from parents to children for many years is a ___.|tradition|translation|transport|transaction
+v2|A person who makes things by hand, such as pots, is a ___.|craftsman|salesman|businessman|sportsman
+v2|The music, food, art and beliefs of a people are its ___.|culture|climate|currency|capital
+v2|People who live near each other form a ___.|community|committee meeting|company|continent
+v2|A ___ helps people without being paid.|volunteer|visitor|villain|victim
+v2|Giving money to help poor people is giving to ___.|charity|chemistry|celebrity|clarity
+v2|A friendly person who gives to others is ___.|generous|greedy|jealous|anxious
+v2|Embroidery decorates ___ with coloured thread.|cloth|glass|stone|bread
+f2|"What does this word mean?" "___"|It means a family party.|I mean it.|It's mean to say.|You don't mean it.
+f2|A guest arrives at your home. You say: "___"|Come in and make yourself at home.|Get out of here.|What do you want?|Close the door behind you, please leave.
+f3|"Would you rather stay in or go out?" "___"|I'd rather stay in tonight.|I'd rather yes.|Yes, I would.|I rather went out.
+r2|"In our village, the whole community helps at the olive harvest, and at noon everybody eats together." What is the harvest like?|a shared event|a job for one family|a quiet day alone|a competition
+r3|"Young people are leaving the workshop, so Abu Sami teaches pottery free of charge. 'If nobody learns,' he says, 'it will disappear.'" Why does he teach for free?|He wants the craft to survive.|He wants to get rich.|He has too much free time.|He dislikes pottery.
+r2|"Guests usually take off their shoes before entering." Where would you read this?|in advice for travellers|in a football report|on a medicine box|in a weather forecast
+r3|"She smiled, but her eyes were wet as the ship left the harbour." How did she probably feel?|sad|bored|angry|hungry
+w|tradition=تقليد;community=مجتمع محلي;volunteer=متطوع;charity=عمل خيري;generous=كريم;harvest=حصاد;olive=زيتون;custom=عادة;guest=ضيف;celebrate=يحتفل;wedding=حفل زفاف;respect=يحترم
+o|How long have you been learning English;I wish I could speak Spanish;She must be very rich;We had our house painted;This song reminds me of home;I will never forget seeing the sea;She designed the dress herself/She herself designed the dress;Please remember to lock the door
+= 9 1 B1 Work, study and choices
+g1 pres_fut|The train ___ at 7.15 tomorrow morning.|leaves|left|has left|leave
+g2 pres_cont_fut|I can't come tonight. I ___ dinner with my aunt.|am having|have had|had|was having
+g2 perf_cont|He ___ for the same company since he left school.|has been working|is working|works|was working
+g2 perf_past|She ___ her job two weeks ago.|changed|has changed|had been changing|changes
+g2 cond2|If she spoke better English, she ___ get that job.|could|can|will|may
+g3 cond_unless|You won't improve ___ you practise.|unless|if|when|because
+g3 cond3|If I had set my alarm, I ___ late.|wouldn't have been|wouldn't be being|won't be|hadn't been
+g2 rep_ask|The manager asked me where I ___.|lived|do live|did live|live in it
+g3 rep_ask|She asked if I ___ worked in a shop before.|had|have been|did|was
+g2 rep_cmd|He told us ___ late.|not to be|to not being|don't be|not be
+g2 inf_adj|It's important ___ the questions carefully.|to read|read|reading it to|for read
+g3 prefer|I prefer working in a team ___ working alone.|to|than|from|over than
+g2 pass_fut|The results ___ be announced on Monday.|will|are|have|being
+g2 phr|I don't know this word. I'll look it ___ in the dictionary.|up|after|for|at
+g3 phr|He had to give ___ smoking after the operation.|up|off|away|in to
+v2|The document that lists your studies and jobs is your ___.|CV|ID photo|bill|diary
+v2|A meeting where someone asks you questions for a job is an ___.|interview|interval|internet|interest
+v2|The money you get every month for your work is your ___.|salary|price|fee-free|loan
+v2|A person you work with is a ___.|colleague|cousin|customer|college
+v2|If you lose your job because there is no work, you become ___.|unemployed|retired|promoted|self-made
+v3|A student who stays at school late to learn a skill does ___ training.|extra|less|false|cheap
+v2|The last date to hand in your work is the ___.|deadline|headline|timeline|lifeline
+v3|He is always on time and keeps promises. He is ___.|reliable|careless|rude|forgetful
+f2|At an interview: "What are your strengths?" "___"|I'm organised and I learn quickly.|I can lift 50 kilos of potatoes only.|I don't know you.|It's a strong chair.
+f2|On the phone: "I'm afraid Ms Noor is in a meeting." "___"|Could I leave a message, please?|I'm afraid too.|Yes, I am Noor.|Don't be afraid.
+f3|You want to refuse politely. You say: "___"|I'd love to, but I'm busy that day.|No. Go away.|I refuse you.|Never ask me.
+r2|"Wanted: part-time waiter. Weekends only. No experience needed." Who could apply?|a student free on Saturdays|someone who wants to work every day|a chef looking for a kitchen job|someone who is busy at weekends
+r3|"Rana was offered a higher salary abroad. She thought about her parents for a week, then said no." What was most important to Rana?|her family|the money|the weather|her boss
+r3|"The course is demanding: expect ten hours of reading a week." The word "demanding" here means ___.|needing a lot of effort|cheap|boring|short
+r2|"Please complete all sections in black ink." Where would you see this?|on a form|on a menu|in a novel|on a road sign
+w|interview=مقابلة;salary=راتب;colleague=زميل عمل;deadline=موعد نهائي;reliable=يُعتمد عليه;career=مسيرة مهنية;apply=يتقدّم بطلب;skill=مهارة;improve=يحسّن;choice=اختيار;manager=مدير;degree=شهادة جامعية
+o|He has been working here since May;You won't improve unless you practise/Unless you practise you won't improve;She asked me where I lived;He told us not to be late;The results will be announced tomorrow/Tomorrow the results will be announced;I prefer tea to coffee;It is important to read the questions;She changed her job two weeks ago/Two weeks ago she changed her job
+= 9 2 B1 Nature, risk and responsibility
+g1 pass_pres|Rice ___ in hot, wet countries.|is grown|grows it|is growing by|grown
+g2 pass_past|Hundreds of homes ___ destroyed by the storm.|were|was|have|did
+g2 pass_perf|The road ___ closed since the earthquake.|has been|is being|was been|had
+g2 past_perf|The fire had spread before the firefighters ___.|arrived|had arrive|arrive|have arrived
+g3 cond3|If they had listened to the warning, nobody ___ hurt.|would have been|will be|would been|had been
+g3 cond3|What would you have done if the lift ___?|had stopped|has stopped|stops|would stop
+g2 wish_past|I wish I ___ my umbrella. I'm soaked!|had brought|have brought|bring|brought it with
+g2 modal_past|He ___ have survived without water for that long. It's impossible.|can't|must|should|may to
+g3 modal_past|The ground is wet. It must ___ last night.|have rained|rained|be raining|had rained
+g2 quant_all|___ of the information in the report was wrong.|Some|Several|Many|Few
+g2 sup_mod|This is ___ the worst storm in fifty years.|by far|by long|very|much more
+g3 double_comp|The ___ we act, the better it will be.|sooner|soon|soonest|more soon
+g2 art|___ Nile is the longest river in Africa.|The|A|An|Some
+g2 conj_however|The plan was good. ___, it was too expensive.|However|Although|Despite|Because
+g3 conj_so_that|They built a wall ___ the water wouldn't reach the town.|so that|in order to|because of|despite
+v2|A sudden strong shaking of the ground is an ___.|earthquake|eclipse|eruption of water|echo
+v2|A long time with no rain is a ___.|drought|flood|draft|storm
+v2|To take people out of a dangerous place is to ___ them.|rescue|review|refuse|replace
+v2|The normal weather of a region is its ___.|climate|climb|climax|client
+v2|Coal, oil and gas are ___ fuels.|fossil|fresh|fragile|formal
+v2|Something likely to cause harm is ___.|dangerous|harmless|secure|gentle
+v3|Energy that never runs out, like wind power, is ___.|renewable|removable|reusable once|regrettable
+v2|Cutting down all the trees in an area is ___.|deforestation|decoration|declaration|destination
+f2|"We ought to use less plastic." "___"|I couldn't agree more.|I plastic it.|You ought not to me.|Thanks, you too.
+f2|You warn a friend: "___"|Watch out! The floor is wet.|Well done! The floor is wet.|Cheer up! The floor is wet.|Help yourself! The floor is wet.
+f3|"Is there anything I can do to help?" "___"|Yes, could you call an ambulance?|Yes, anything is.|No, I can do help.|Help is a verb.
+r2|"Do not use the lift if there is a fire. Walk down the stairs calmly." What should you do in a fire?|take the stairs|take the lift|run and shout|wait in your room
+r3|"The villagers had complained about the dam for years. Only after it burst did the engineers return." The writer suggests the engineers ___.|acted too late|did an excellent job|never came back|built the village
+r3|"Solar panels are costly to install, yet they pay for themselves within six years." In the long term, the panels ___.|save money|waste money|cost more every year|stop working
+r2|"Since the reserve opened, the number of oryx has risen from 30 to over 300." The number of oryx has ___.|increased|decreased|stayed the same|reached zero
+w|earthquake=زلزال;drought=جفاف;flood=فيضان;climate=مناخ;rescue=يُنقذ;warning=تحذير;damage=ضرر;survive=ينجو;renewable=متجدد;responsible=مسؤول;storm=عاصفة;danger=خطر
+o|Rice is grown in hot countries;The road has been closed since Monday;It must have rained last night/Last night it must have rained;I wish I had brought my umbrella;The sooner we act the better;Hundreds of homes were destroyed;The Nile is the longest river;They left before the storm arrived/Before the storm arrived they left

@@ -1,0 +1,265 @@
+# set: grade, term, CEFR level, theme | skill+difficulty rule|question|answer|wrong|wrong|wrong | w = word pairs | o = sentences to order (/ = another correct order)
+= 1 1 A1 Me and my classroom
+g1 be|I ___ a boy.|am|is|are|be
+g1 be|You ___ my friend.|are|is|am|be
+g1 be|He ___ seven years old.|is|am|are|be
+g1 a_an|This is ___ egg.|an|a|two|are
+g1 a_an|It is ___ pencil.|a|an|are|am
+g1 this|Look at one book here. "___ is my book."|This|These|Those|They
+g1 wh|"___ is your name?" "My name is Ali."|What|Who|Where|How
+g2 wh|"___ old are you?" "I am six."|How|What|Who|Where
+g1 pron|This is Mona. ___ is a girl.|She|He|It|They
+g1 pron|This is Omar. ___ is a boy.|He|She|It|We
+g2 my|I have a bag. It is ___ bag.|my|your|his|her
+g1 plural|one pen, two ___|pens|pen|penes|pen's
+g2 be|___ you a pupil?|Are|Is|Am|Be
+g1 imper|The teacher says: "___ your books, please."|Open|Opens|Opening|Opened
+v1|Which one do you read?|a book|a chair|a door|a shoe
+v1|The colour of grass is ___.|green|red|blue|white
+v1|The colour of milk is ___.|white|black|green|blue
+v1|You sit on a ___.|chair|pen|ruler|bag
+v1|Which number is 5?|five|four|nine|three
+v1|Which number is 8?|eight|six|ten|seven
+v1|You cut paper with ___.|scissors|a ruler|a rubber|a crayon
+v2|Your ___ helps you learn at school.|teacher|driver|baker|farmer
+v1|You carry your books in a ___.|schoolbag|cup|plate|shoe
+v1|Which word starts with the letter B?|ball|cat|dog|sun
+v2|Which word starts with the same sound as "fish"?|foot|ship|van|pen
+f1|In the morning you say: "___!"|Good morning|Good night|Goodbye|Sorry
+f1|"How are you?" "___"|I'm fine, thank you.|I'm Ali.|I'm six.|It's red.
+f1|Your friend goes home. You say: "___"|Goodbye!|Hello!|Good morning!|Yes, please.
+f2|Someone gives you a pencil. You say: "___"|Thank you.|Sorry.|Goodbye.|Hello.
+r1|"I am Lulu. My bag is red." What colour is the bag?|red|blue|green|yellow
+w|pen=قلم حبر;ruler=مسطرة;teacher=معلم;friend=صديق;green=أخضر;white=أبيض;seven=سبعة;boy=ولد;girl=بنت;chair=كرسي;window=نافذة;bag=حقيبة
+o|I am a pupil;My name is Ali;This is my friend;She is a girl;It is a green pen;You are my teacher;I have a red bag;Open your book
+= 1 2 A1 My family and home
+g1 have|I ___ two brothers.|have|has|am|is
+g2 have|She ___ a baby sister.|has|have|is|are
+g1 be|My parents ___ at home.|are|is|am|be
+g1 be|The baby ___ happy.|is|are|am|be
+g2 be_neg|It is not hot. It ___ cold.|is|isn't|are|am
+g1 prep_place|The ball is in a box. It is ___ the box.|in|on|under|up
+g1 prep_place|The cup is on top of the table. It is ___ the table.|on|in|under|at
+g1 prep_place|The cat is below the bed. It is ___ the bed.|under|on|in|over
+g1 wh|"___ is the cat?" "It is in the garden."|Where|Who|What|How
+g1 wh|"___ is she?" "She is my aunt."|Who|Where|What|How
+g1 plural|I can see three ___.|dogs|dog|doges|a dog
+g2 these|Look at two shoes here. "___ are my shoes."|These|This|That|It
+g1 can|A bird ___ fly.|can|is|are|has
+g2 can|I can ___ a song.|sing|sings|singing|to sing
+v1|Your mother and your father are your ___.|parents|brothers|friends|teachers
+v1|Your mother's mother is your ___.|grandmother|sister|aunt|daughter
+v1|We cook food in the ___.|kitchen|bathroom|bedroom|garage
+v1|We wash our hands in the ___.|bathroom|bedroom|garden|car
+v1|Which animal gives us milk?|a cow|a lion|a bird|a snake
+v1|Which animal lives in water?|a fish|a horse|a camel|a cat
+v1|You see with your ___.|eyes|ears|nose|feet
+v1|You hear with your ___.|ears|eyes|hands|mouth
+v1|We drink ___.|juice|bread|rice|cake
+v2|In the sky at night we see the ___.|moon|sun|bus|tree
+v1|Which word is a toy?|doll|milk|nose|door
+f1|You want some water. You say: "Water, ___."|please|sorry|goodbye|hello
+f1|"Do you like milk?" "Yes, I ___."|do|am|is|like
+f2|You step on a boy's foot. You say: "___"|I'm sorry.|Thank you.|Good night.|Yes, please.
+f1|Before you sleep you say: "___"|Good night.|Good morning.|Hello.|Welcome.
+r1|"Ali has a dog. The dog is big and brown." What has Ali got?|a dog|a cat|a car|a ball
+w|brother=أخ;sister=أخت;grandfather=جد;kitchen=مطبخ;bed=سرير;milk=حليب;bread=خبز;eye=عين;hand=يد;moon=قمر;horse=حصان;small=صغير
+o|I have a little sister;The cat is under the bed;We eat in the kitchen;A fish can swim;My mother is at home;Where is the blue ball;She has two brothers;These are my shoes
+= 2 1 A1 My day and my food
+g1 pres_i|I ___ breakfast every morning.|eat|eats|eating|to eat
+g2 pres_s|My brother ___ milk every day.|drinks|drink|drinking|to drink
+g1 like|I ___ like onions. I never eat them.|don't|doesn't|am not|isn't
+g2 like|He doesn't ___ fish.|like|likes|liking|liked
+g1 do_q|___ you like apples?|Do|Does|Are|Is
+g2 do_q|___ she like rice?|Does|Do|Is|Are
+g1 cont|Look! The boy ___ running.|is|are|am|do
+g1 cont|We are ___ lunch now.|eating|eat|eats|ate
+g1 some|There are ___ bananas on the table.|some|a|an|one
+g2 there|___ is a clock on the wall.|There|They|It's|These
+g2 there|There ___ five eggs in the box.|are|is|am|be
+g1 prep_time|I get up ___ six o'clock.|at|on|in|to
+g2 prep_time|We don't go to school ___ Friday.|on|at|in|to
+v1|The first meal of the day is ___.|breakfast|dinner|lunch|supper
+v1|Which one is a vegetable?|a carrot|an orange|a cake|an egg
+v1|Which one is sweet?|honey|salt|water|onion
+v1|You clean your teeth with a ___.|toothbrush|hairbrush|spoon|towel
+v1|Ten and ten make ___.|twenty|twelve|thirty|eleven
+v1|We eat soup with a ___.|spoon|fork|knife|plate
+v2|Which day comes before Sunday?|Saturday|Monday|Friday|Tuesday
+v1|I am thirsty. I want to ___.|drink|eat|sleep|run
+v2|I am hungry. I want to ___.|eat|drink|sleep|swim
+v1|In the evening the family eats ___.|dinner|breakfast|homework|a bath
+v2|It is 12 o'clock in the day. It is ___.|noon|midnight|morning|evening
+f1|"Would you like some tea?" "Yes, ___."|please|sorry|hello|goodbye
+f2|"What time is it?" "___"|It's seven o'clock.|It's Monday.|It's a clock.|I'm seven.
+f1|"___ is this orange?" "It's two riyals."|How much|How old|How many|How
+f2|"Can I have a sandwich, please?" "___"|Here you are.|I'm fine.|Goodnight.|My name is Sami.
+r1|"Huda gets up at six. She washes her face and eats bread and cheese." What does Huda eat?|bread and cheese|rice and fish|an apple|soup
+r2|"Sami likes tennis. He doesn't like swimming." Which sport does Sami like?|tennis|swimming|both|no sport
+w|breakfast=فطور;lunch=غداء;dinner=عشاء;cheese=جبن;egg=بيضة;rice=أرز;orange=برتقالة;hungry=جائع;thirsty=عطشان;clock=ساعة;morning=صباح;face=وجه
+o|I get up at six;We eat lunch at school;Do you like orange juice;She does not like fish;There are two eggs here;He drinks milk every day;The girls are eating cake;I wash my face with water
+= 2 2 A1 Animals and places near me
+g1 can|Elephants ___ fly.|can't|can|don't|aren't
+g1 can|___ you swim?|Can|Are|Do you|Is
+g2 pres_s|The monkey ___ bananas.|eats|eat|eating|to eat
+g2 pres_s|My father ___ to work by car.|goes|go|going|gos
+g1 pres_i|Birds ___ in nests.|live|lives|living|to live
+g1 cont|The ducks ___ swimming now.|are|is|am|do
+g2 cont|What ___ you doing?|are|do|is|does
+g2 plural_ir|one man, two ___|men|mans|man|mens
+g2 plural_ir|one foot, two ___|feet|foots|foot|feets
+g1 poss_s|This bag belongs to Sara. It is ___ bag.|Sara's|Sara|Saras|Sara is
+g2 his_her|My brother has a bike. ___ bike is new.|His|Her|He|Its
+g1 his_her|Mona has a doll. ___ doll is pretty.|Her|His|She|Its
+g1 prep_place|The shop is between the school and the park. The shop is ___ them.|in the middle of|under|inside|on top of
+v1|Which animal has a very long neck?|a giraffe|a mouse|a sheep|a duck
+v1|Which animal says "woof"?|a dog|a cow|a goat|a bird
+v1|A baby cat is a ___.|kitten|puppy|calf|chick
+v1|You buy medicine at the ___.|pharmacy|bakery|library|zoo
+v1|You buy bread at the ___.|bakery|hospital|farm|post office
+v1|A doctor works in a ___.|hospital|farm|shop|park
+v2|We see lions and elephants at the ___.|zoo|bank|kitchen|airport
+v1|The opposite of "fast" is ___.|slow|quick|tall|new
+v1|The opposite of "old" is ___.|new|slow|big|cold
+v1|A train goes on ___.|rails|water|the sky|sand
+v1|A plane goes in the ___.|sky|sea|street|river
+v2|A person who grows food on a farm is a ___.|farmer|pilot|nurse|waiter
+f1|"Where is the park?" "___"|It's next to the school.|It's Monday.|It's a park.|It's big.
+f2|"Let's play in the garden!" "___"|Good idea!|You're welcome.|I'm nine.|It's a garden.
+f1|You meet a new friend. You say: "___"|Nice to meet you.|Good night.|See you.|Sorry.
+r1|"The camel is big. It lives in the desert. It can walk a long way." Where does the camel live?|in the desert|in the sea|in a tree|in a house
+r2|"Turn left at the bank. The zoo is on the right." Where do you turn left?|at the bank|at the zoo|at the school|at the park
+w|elephant=فيل;monkey=قرد;sheep=خروف;camel=جمل;farm=مزرعة;hospital=مستشفى;street=شارع;market=سوق;slow=بطيء;fast=سريع;tree=شجرة;river=نهر
+o|The elephant is very big;A monkey can climb trees;The park is near my house;My father goes to work;The ducks are swimming now;This is my brother's bike;Can you see the camel;We buy bread every morning/Every morning we buy bread
+= 3 1 A1 School life and hobbies
+g1 pres_s|Layla ___ her homework after lunch.|does|do|doing|dos
+g1 pres_s|The lesson ___ at eight o'clock.|starts|start|starting|to start
+g2 do_neg|They ___ play football on Mondays.|don't|doesn't|isn't|aren't
+g2 do_neg|My sister ___ speak French.|doesn't|don't|isn't|not
+g1 do_q|What ___ you do after school?|do|does|are|is
+g2 do_q|Where ___ your uncle live?|does|do|is|are
+g2 freq|I ___ late for school. I come on time every day.|am never|never am|am always|always am
+g1 prep_time|My birthday is ___ June.|in|on|at|to
+g2 prep_time|We play basketball ___ the afternoon.|in|on|at|to
+g2 cont_vs|Be quiet! The baby ___.|is sleeping|sleeps|sleep|sleeping
+g2 cont_vs|She usually walks, but today she ___ the bus.|is taking|takes|take|taking
+g1 obj|Where is Ahmed? I can't see ___.|him|he|his|her
+g1 obj|These are my books. Please give ___ to me.|them|they|their|it
+g2 howmany|How ___ pencils have you got?|many|much|old|long
+v1|We paint pictures in ___ class.|art|maths|sports|music
+v1|We learn about numbers in ___.|maths|art|history|music
+v1|You borrow books from the school ___.|library|canteen|gate|bus
+v1|In your free time you can ___ stamps.|collect|drink|wear|cook
+v2|A person who plays music is a ___.|musician|painter|dentist|cook
+v1|You kick the ball in ___.|football|chess|swimming|reading
+v1|January, February, ___, April|March|May|June|July
+v2|You wear ___ to see better.|glasses|gloves|socks|a scarf
+v1|The opposite of "easy" is ___.|difficult|simple|short|clean
+v1|We play the ___.|piano|football|picture|story
+f1|"What's your favourite subject?" "___"|I like science best.|I'm eight.|It's a school.|At nine o'clock.
+f2|You didn't hear the teacher. You say: "___"|Can you say that again, please?|Here you are.|See you later.|That's nice.
+f1|"Can I borrow your ruler?" "___"|Yes, of course.|I'm fine.|It's Monday.|You are a ruler.
+f1|"Happy birthday!" "___"|Thank you!|Happy birthday!|I'm sorry.|Good night!
+r1|"Nora goes to the art club on Tuesday and the chess club on Thursday." When is the chess club?|on Thursday|on Tuesday|on Monday|every day
+r2|"Yousef always walks to school with his cousin because they live near it." Why does Yousef walk?|His home is near the school.|He has no friends.|He is late.|He likes buses.
+w|homework=واجب منزلي;lesson=درس;science=علوم;music=موسيقى;hobby=هواية;draw=يرسم;swim=يسبح;difficult=صعب;easy=سهل;always=دائمًا;never=أبدًا;Thursday=الخميس
+o|The lesson starts at eight;We have science on Sunday/On Sunday we have science;She does not speak French;He always does his homework;How many pencils have you got;My sister is playing the piano;I can't find my ruler;They play chess after school/After school they play chess
+= 3 2 A1 Weather, clothes and last weekend
+g1 past_be|It ___ sunny yesterday.|was|is|were|are
+g1 past_be|We ___ at the beach last Friday.|were|was|are|is
+g2 past_reg|I ___ my grandmother last week.|visited|visit|visits|visiting
+g2 past_reg|They ___ football yesterday evening.|played|play|plays|playing
+g2 past_ir|She ___ to the market on Saturday morning. Now she is home.|went|go|goes|going
+g2 past_ir|We ___ a big bird at the farm last month.|saw|see|sees|seeing
+g3 past_neg|He didn't ___ his lunch.|eat|ate|eats|eating
+g3 past_q|___ you watch TV last night?|Did|Do|Were|Are
+g1 comp|My house is ___ than your house.|bigger|big|biggest|more big
+g2 comp|A car is ___ than a bike.|faster|fast|fastest|more fast
+g1 must|It is raining. You ___ take an umbrella.|should|can't|aren't|don't
+g1 cont|It's cold. Dad is ___ a coat.|wearing|wear|wears|wore
+g2 there_past|There ___ many people at the park yesterday.|were|was|are|is
+v1|In winter it is ___.|cold|hot|sweet|noisy
+v1|You wear a ___ on your head.|hat|sock|shoe|belt
+v1|You wear ___ on your hands when it is cold.|gloves|trousers|glasses|sandals
+v1|The sky is grey and water is falling. It is ___.|raining|sunny|snowing|hot
+v1|Leaves fall from the trees in ___.|autumn|summer|spring|night
+v2|You wear ___ on your feet at the beach.|sandals|gloves|a scarf|a jacket
+v1|The opposite of "wet" is ___.|dry|cold|dirty|soft
+v1|The hottest season is ___.|summer|winter|autumn|spring
+v1|The day before today is ___.|yesterday|tomorrow|tonight|now
+v2|A picture you take with a camera is a ___.|photo|song|letter|film star
+v1|We make a castle with ___ at the beach.|sand|snow|soap|bread
+f1|"What's the weather like?" "___"|It's windy.|I like it.|It's Sunday.|It's a hat.
+f2|"Can I try this shirt on?" "___"|Yes, the changing room is there.|Yes, I am a shirt.|It's sunny.|No, I didn't.
+f2|"How was your weekend?" "___"|It was great!|It is on Saturday.|I'm great at it.|Every week.
+r1|"On Friday Maha went to the beach. She swam and ate ice cream. It was hot." What did Maha eat?|ice cream|fish|sandwiches|dates
+r2|"Take your coat and your boots. It is snowing outside." What is the weather like?|cold|hot|sunny|dry
+r2|"Hamad lost his hat in the wind, but his dog found it." Who found the hat?|the dog|Hamad|his father|the wind
+w|weather=طقس;rain=مطر;wind=ريح;cloud=سحابة;coat=معطف;shirt=قميص;shoes=حذاء;winter=شتاء;summer=صيف;beach=شاطئ;yesterday=أمس;dry=جاف
+o|It was very hot yesterday/Yesterday it was very hot;We went to the beach;She is wearing a coat;My bag is bigger than yours;Did you see the rainbow;He didn't eat his lunch;There were many people there;You should take an umbrella
+= 4 1 A1 People, jobs and my town
+g1 pres_s|A pilot ___ planes.|flies|fly|flys|flying
+g2 pres_s|My aunt ___ in a bank. She is a manager.|works|work|working|is work
+g2 do_q|What time ___ the shop open?|does|do|is|are
+g2 cont_vs|Listen! Someone ___ at the door.|is knocking|knocks|knock|knocking
+g1 a_an|My uncle is ___ engineer.|an|a|are|some
+g2 the|Look at ___ moon! It is beautiful tonight.|the|a|an|some
+g2 poss_pron|This phone is not yours. It is ___.|mine|my|me|I
+g2 poss_pron|That car belongs to them. It is ___.|theirs|their|them|they
+g1 some_any|Is there ___ water in the bottle?|any|a|many|an
+g2 some_any|There aren't ___ buses at night.|any|some|a|much
+g2 howmuch|How ___ sugar do you want?|much|many|old|few
+g1 prep_place|The bank is opposite the hotel. It is ___ the hotel.|across the street from|on top of|under|inside
+g2 have_to|A nurse ___ to wear a uniform.|has|have|must|is
+g3 adv|The driver stopped ___.|quickly|quick|quickness|quicker
+v1|A person who puts out fires is a ___.|firefighter|teacher|waiter|tailor
+v1|A person who looks after your teeth is a ___.|dentist|pilot|farmer|driver
+v1|A person who brings your food in a restaurant is a ___.|waiter|singer|judge|sailor
+v2|You send a letter at the ___.|post office|museum|cinema|gym
+v1|You wait for a plane at the ___.|airport|station|harbour|market
+v2|Cars stop when the traffic light is ___.|red|green|blue|white
+v1|The opposite of "cheap" is ___.|expensive|free|small|low
+v1|A very tall building is a ___.|tower|tent|bridge|farm
+v2|You cross a river on a ___.|bridge|road sign|roof|stair
+v1|A place with many shops inside is a ___.|mall|garage|stadium|harbour
+f1|"Excuse me, how do I get to the museum?" "___"|Go straight and turn right.|It opens at nine.|I like museums.|Yes, I do.
+f1|"What does your father do?" "___"|He's a mechanic.|He's doing it.|He's forty.|He's fine.
+f2|"Would you like to come to my house?" "___"|I'd love to, thanks.|I like houses.|It's a big house.|You're welcome.
+f2|"I'm lost." "___"|Don't worry, I can help you.|Congratulations!|The same to you.|Yes, please.
+r1|"Mr Salem is a baker. He starts work at four in the morning when the town is quiet." When does he start work?|very early|at noon|in the evening|at midnight
+r2|"The library is closed on Fridays, but it is open until nine on the other days." When can't you visit the library?|on Friday|on Monday|on Sunday|at eight on Tuesday
+w|engineer=مهندس;nurse=ممرضة;driver=سائق;baker=خباز;airport=مطار;bridge=جسر;tower=برج;cheap=رخيص;expensive=غالٍ;quiet=هادئ;town=بلدة;uniform=زي موحد
+o|My uncle is an engineer;Is there any water left;The bank is opposite the hotel;She works in a big hospital;Turn right at the traffic lights;A nurse has to help people;How much sugar do you want;The shop opens at nine o'clock
+= 4 2 A1 Stories and plans
+g1 past_ir|Yesterday I ___ a new pair of shoes.|bought|buy|buyed|buying
+g2 past_ir|The boy ___ his leg last month.|broke|breaks|breaked|break
+g2 past_ir|They ___ home very late last night.|came|come|comes|comed
+g2 past_neg|We ___ go to school yesterday because it was a holiday.|didn't|don't|weren't|doesn't
+g2 past_q|Where ___ you go last summer?|did|do|were|are
+g3 past_q|"Did she like the film?" "Yes, she ___."|did|does|was|liked
+g1 going_to|I ___ going to visit my cousins tomorrow.|am|is|are|will
+g2 going_to|Look at the clouds! It ___ rain.|is going to|goes to|rains|going to
+g2 comp|This question is ___ than the last one.|easier|easy|easiest|more easy
+g1 sup|Everest is the ___ mountain in the world.|highest|higher|high|most high
+g2 sup|Who is the ___ student in your class?|tallest|taller|tall|more tall
+g2 sup|It was the ___ day of my life. I laughed all day!|best|better|good|most good
+g1 conj|I was tired, ___ I went to bed early.|so|but|or|because
+g2 conj|He stayed at home ___ he was ill.|because|so|but|or
+v1|A story with kings and magic is a ___.|fairy tale|newspaper|recipe|map
+v1|The person who writes a book is the ___.|author|reader|actor|singer
+v1|The opposite of "begin" is ___.|finish|start|open|try
+v2|The boy told the truth. He was ___.|honest|lazy|noisy|angry
+v1|She isn't afraid of anything. She is very ___.|brave|weak|shy|rude
+v1|The day after today is ___.|tomorrow|yesterday|last night|ago
+v2|They walked through the trees in the dark ___.|forest|desert|ocean|street
+v1|When you are on holiday in a tent, you go ___.|camping|shopping|skating|working
+v1|A box full of gold is a ___.|treasure|lunch|library|blanket
+v2|I was very ___ when I saw a snake near my foot.|scared|bored|hungry|proud
+f1|"What are you going to do this weekend?" "___"|I'm going to see my friends.|I went to the park.|It was fun.|Every weekend.
+f2|"I broke my arm." "___"|Oh no! I'm sorry to hear that.|Congratulations!|Good idea!|You're welcome.
+f1|"Good luck in your exam!" "___"|Thanks!|Me too.|Sorry.|No, I don't.
+r1|"The hare was fast but lazy. He slept under a tree, and the slow tortoise won." Who won the race?|the tortoise|the hare|the tree|nobody
+r2|"Dana's plane leaves at 10. She must be at the airport two hours before." What time must Dana be there?|at 8|at 10|at 12|at 2
+r2|"Once there was a poor fisherman. One day he found a gold ring inside a fish." Where was the ring?|inside a fish|in the sea sand|on his finger|in a shop
+w|story=قصة;king=ملك;forest=غابة;treasure=كنز;honest=صادق;brave=شجاع;tomorrow=غدًا;holiday=عطلة;ticket=تذكرة;dream=حلم;mountain=جبل;island=جزيرة
+o|He broke his leg last month/Last month he broke his leg;We are going to travel tomorrow/Tomorrow we are going to travel;This is the best story;I was tired so I slept;Where did you go last summer;She didn't tell the truth;The old man found a ring;It is going to rain soon
