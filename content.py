@@ -471,3 +471,17 @@ D["en"].update({
  "cf_back": "This only records the refund here; it doesn't return money. Have you refunded it in SkipCash?",
  "so_wait": "Unfinished orders ({n})", "so_check": "Check them now",
 })
+
+# ---------------- staying signed in ----------------
+D["ar"].update({
+ "l_stay": "أبقني مسجّلًا على هذا الجهاز", "l_stay_help": "أزل العلامة إذا كان الجهاز مشتركًا، مثل جهاز المدرسة.",
+ "l_ended": "انتهت جلستك. سجّل الدخول مرة أخرى.",
+ "se_h": "كلمة المرور والأجهزة", "se_old": "كلمة المرور الحالية", "se_ok": "تغيّرت كلمة المرور، وخرج حسابك من الأجهزة الأخرى.",
+ "se_bad": "كلمة المرور الحالية غير صحيحة.", "se_all": "الخروج من كل الأجهزة",
+})
+D["en"].update({
+ "l_stay": "Keep me signed in on this device", "l_stay_help": "Untick this on a shared device, such as a school computer.",
+ "l_ended": "Your session ended. Please log in again.",
+ "se_h": "Password and devices", "se_old": "Current password", "se_ok": "Password changed, and your other devices were signed out.",
+ "se_bad": "The current password is wrong.", "se_all": "Log out of all devices",
+})

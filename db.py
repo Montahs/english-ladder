@@ -132,6 +132,11 @@ attempts = Table("auth_attempts", meta,                            # for limitin
     Column("ok", Boolean, default=False), Column("at", DateTime, nullable=False),
     Index("ix_auth_attempts_lookup", "kind", "key", "at"))
 
+sessions = Table("sessions", meta,                                 # one row per signed-in device
+    Column("token_hash", String(64), primary_key=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("created_at", DateTime), Column("expires", DateTime, nullable=False))
+
 # columns added after the first release: (table, column, SQL type)
 _NEW_COLS = [("test_purchases", "mode", "VARCHAR(10)"), ("game_unlocks", "mode", "VARCHAR(10)"), ("subscriptions", "mode", "VARCHAR(10)"),
              ("orders", "mode", "VARCHAR(10)"), ("orders", "pay_url", "TEXT"), ("orders", "checked_at", "TIMESTAMP"),
@@ -358,10 +363,52 @@ def login(email, pw):
 
 
 def reset_password(email, pw):
+    """Also signs the account out everywhere: whoever knew the old password is out."""
     _check(password=pw)
     with engine().begin() as c:
-        r = c.execute(update(users).where(users.c.email == email.strip().lower()).values(pw_hash=hash_pw(pw)))
-    return r.rowcount > 0
+        uid = c.execute(select(users.c.id).where(users.c.email == email.strip().lower())).scalar()
+        if not uid:
+            return False
+        c.execute(update(users).where(users.c.id == uid).values(pw_hash=hash_pw(pw)))
+        c.execute(delete(sessions).where(sessions.c.user_id == uid))
+    return True
+
+
+def change_password(uid, old, new):
+    """For someone already signed in. Wrong guesses count towards the same limit as logging in."""
+    u = get_user(uid)
+    return bool(u and login(u["email"], old) and reset_password(u["email"], new))
+
+
+# ---------- signed-in devices ----------
+def new_session(uid, hours=24 * 30):
+    """A random token for this device's cookie. The database keeps only its hash, so a copy of the database opens no account."""
+    token, now = secrets.token_urlsafe(32), datetime.utcnow()
+    with engine().begin() as c:
+        c.execute(delete(sessions).where(sessions.c.user_id == uid, sessions.c.expires < now))
+        c.execute(insert(sessions).values(token_hash=_code_hash(token), user_id=uid, created_at=now, expires=now + timedelta(hours=hours)))
+    return token
+
+
+def session_user(token):
+    """The account this token opens now, or None if it ended, expired, or the account is suspended."""
+    if not isinstance(token, str) or not 0 < len(token) <= 100:
+        return None
+    with engine().connect() as c:
+        uid = c.execute(select(sessions.c.user_id).where(sessions.c.token_hash == _code_hash(token),
+                                                         sessions.c.expires > datetime.utcnow())).scalar()
+    u = get_user(uid) if uid else None
+    return u if u and not u["disabled"] else None
+
+
+def end_session(token):
+    with engine().begin() as c:
+        c.execute(delete(sessions).where(sessions.c.token_hash == _code_hash(token or "")))
+
+
+def end_all_sessions(uid):
+    with engine().begin() as c:
+        c.execute(delete(sessions).where(sessions.c.user_id == uid))
 
 
 def set_track(uid, track, grade):
