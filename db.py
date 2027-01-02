@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 
 import streamlit as st
 from sqlalchemy import (Boolean, Column, Date, DateTime, ForeignKey, Index, Integer, LargeBinary,
-                        MetaData, String, Table, Text, create_engine, delete,
+                        MetaData, String, Table, Text, case, create_engine, delete,
                         func, insert, inspect, or_, select, text, update)
 
 import content
@@ -652,6 +652,61 @@ def add_booking(**kw):
         c.execute(insert(bookings).values(created_at=datetime.utcnow(), status="new", **kw))
 
 
+BOOK_LIMIT = 5            # requests one person may have waiting
+
+
+def clean_phone(s):
+    """Digits only, Arabic numerals included; None if it cannot be a phone number."""
+    s = "".join(str(int(ch)) for ch in s or "" if ch.isdecimal())
+    s = s[2:] if s.startswith("00") else s
+    return s if 8 <= len(s) <= 15 else None
+
+
+def request_booking(uid, name, phone, track, grade, day, hour, hours, price):
+    """Records a lesson request. Says why not: phone / past / same (already asked for) / many."""
+    num = clean_phone(phone)
+    if not num:
+        return "phone"
+    if datetime.combine(day, datetime.min.time()) + timedelta(hours=hour) <= datetime.utcnow() + timedelta(hours=3):
+        return "past"
+    _check(name=name, phone=phone)
+    with engine().begin() as c:
+        _lock(c, "bookings")
+        who = bookings.c.user_id == uid if uid else bookings.c.phone.in_([phone, num, "+" + num])
+        mine = c.execute(select(bookings.c.lesson_date, bookings.c.lesson_time, bookings.c.status)
+                         .where(who, bookings.c.status.in_(["new", "confirmed"]), bookings.c.lesson_date >= today())).all()
+        if any(d == day and t == f"{hour:02d}:00" for d, t, _ in mine):
+            return "same"
+        hour_ago = datetime.utcnow() - timedelta(hours=1)
+        if sum(s == "new" for *_, s in mine) >= BOOK_LIMIT or not uid and c.execute(select(func.count()).select_from(bookings).where(
+                bookings.c.user_id.is_(None), bookings.c.created_at > hour_ago)).scalar() >= 30:    # visitors together
+            return "many"
+        c.execute(insert(bookings).values(user_id=uid, name=name, phone=num, track=track, grade=grade, lesson_date=day, lesson_time=f"{hour:02d}:00",
+                                          hours=hours, amount=price * hours, status="new", created_at=datetime.utcnow()))
+    return "ok"
+
+
+def my_bookings(uid):
+    with engine().connect() as c:
+        return [dict(r) for r in c.execute(select(bookings).where(bookings.c.user_id == uid).order_by(
+            bookings.c.lesson_date.desc(), bookings.c.lesson_time.desc()).limit(20)).mappings()]
+
+
+def cancel_booking(uid, bid):
+    """A student may withdraw a request the teacher has not confirmed yet. The record stays."""
+    with engine().begin() as c:
+        return c.execute(update(bookings).where(bookings.c.id == bid, bookings.c.user_id == uid, bookings.c.status == "new")
+                         .values(status="canceled")).rowcount == 1
+
+
+def clashes(rows):
+    """Ids of open requests whose hours overlap a confirmed lesson."""
+    span = lambda r: (r["lesson_date"], int((r["lesson_time"] or "0").split(":")[0]), int((r["lesson_time"] or "0").split(":")[0]) + (r["hours"] or 1))
+    live = [(r, *span(r)) for r in rows if r["status"] in ("new", "confirmed")]
+    return {r["id"] for r, d, a, b in live for o, d2, a2, b2 in live
+            if o["status"] == "confirmed" and o["id"] != r["id"] and d == d2 and a < b2 and a2 < b}
+
+
 def list_bookings():
     with engine().connect() as c:
         return [dict(r) for r in c.execute(select(bookings).order_by(bookings.c.lesson_date.desc())).mappings()]
@@ -1096,15 +1151,64 @@ def weekly_summaries(since):
     """One dict per student who has a parent email."""
     out = []
     with engine().connect() as c:
-        studs = c.execute(select(users.c.id, users.c.name, users.c.parent_email, users.c.track, users.c.grade)
-                          .where(users.c.role == "student", users.c.parent_email.is_not(None))).mappings().all()
+        studs = c.execute(select(users.c.id, users.c.name, users.c.parent_email, users.c.track, users.c.grade).where(
+            users.c.role == "student", users.c.parent_email.is_not(None), users.c.parent_email != "",
+            func.coalesce(users.c.disabled, False).is_(False))).mappings().all()
         for u in studs:
             p = c.execute(select(progress).where(progress.c.user_id == u["id"])).mappings().first() or {}
-            days = c.execute(select(func.count()).select_from(activity).where(activity.c.user_id == u["id"], activity.c.day >= since.date())).scalar()
-            tests = [dict(r) for r in c.execute(select(purchases.c.test_name, purchases.c.score, purchases.c.total).where(
-                purchases.c.user_id == u["id"], purchases.c.created_at >= since, purchases.c.score.is_not(None))).mappings()]
-            out.append(dict(u, xp=p.get("xp", 0), games=p.get("games", 0), days=days, tests=tests))
+            days = c.execute(select(func.count()).select_from(activity).where(activity.c.user_id == u["id"], activity.c.day > since.date())).scalar()
+            tests = [dict(r) for r in c.execute(select(purchases.c.test_name, purchases.c.score, purchases.c.total)
+                     .select_from(purchases.outerjoin(tries, tries.c.purchase_id == purchases.c.id)).where(
+                purchases.c.user_id == u["id"], purchases.c.score.is_not(None),
+                func.coalesce(tries.c.finished_at, purchases.c.created_at) >= since)).mappings()]      # the week it was taken, not bought
+            n, ok = c.execute(select(func.count(), func.coalesce(func.sum(case((answers.c.ok, 1), else_=0)), 0)).where(
+                answers.c.user_id == u["id"], answers.c.at >= since, answers.c.kind != "speak")).one()
+            out.append(dict(u, xp=p.get("xp", 0), games=p.get("games", 0), days=days, tests=tests, answered=n, right=ok))
     return out
+
+
+# ---------- how students are doing ----------
+def class_sizes():
+    """{(track, grade): number of students}, for classes that have any."""
+    with engine().connect() as c:
+        return {(t, g): n for t, g, n in c.execute(select(users.c.track, users.c.grade, func.count()).where(
+            users.c.role == "student", users.c.track.is_not(None), users.c.grade.is_not(None), func.coalesce(users.c.disabled, False).is_(False))
+            .group_by(users.c.track, users.c.grade).order_by(users.c.track.desc(), users.c.grade))}
+
+
+def class_report(track, grade, days=30):
+    """One row per student of a class, for the teacher. No email, no phone."""
+    since, right = datetime.utcnow() - timedelta(days=days), case((answers.c.ok, 1), else_=0)
+    with engine().connect() as c:
+        rows = {u: dict(id=u, name=n, last=None, answered=0, right=0, skills={}) for u, n in c.execute(
+            select(users.c.id, users.c.name).where(users.c.role == "student", users.c.track == track, users.c.grade == grade,
+                                                   func.coalesce(users.c.disabled, False).is_(False)).order_by(users.c.name))}
+        ids = select(users.c.id).where(users.c.role == "student", users.c.track == track, users.c.grade == grade)
+        for u, d in c.execute(select(activity.c.user_id, func.max(activity.c.day)).where(activity.c.user_id.in_(ids)).group_by(activity.c.user_id)):
+            if u in rows:
+                rows[u]["last"] = d
+        for u, skill, n, ok in c.execute(select(answers.c.user_id, answers.c.skill, func.count(), func.sum(right)).where(
+                answers.c.user_id.in_(ids), answers.c.at >= since, answers.c.kind != "speak").group_by(answers.c.user_id, answers.c.skill)):
+            if u in rows:
+                rows[u]["answered"] += n
+                rows[u]["right"] += ok
+                rows[u]["skills"][skill] = (ok, n)
+    return list(rows.values())
+
+
+def student_report(uid, days=30):
+    """{skills: {skill: (right, all)}, hard: [(rule, wrong, all)], tests: [...]} from the student's own answers."""
+    since, right = datetime.utcnow() - timedelta(days=days), case((answers.c.ok, 1), else_=0)
+    mine = (answers.c.user_id == uid, answers.c.at >= since, answers.c.kind != "speak")
+    with engine().connect() as c:
+        skills = {s: (ok, n) for s, n, ok in c.execute(select(answers.c.skill, func.count(), func.sum(right)).where(*mine).group_by(answers.c.skill))}
+        rules = c.execute(select(answers.c.rule, func.count(), func.sum(right)).where(*mine, answers.c.rule.is_not(None)).group_by(answers.c.rule)).all()
+        tests = [dict(r) for r in c.execute(select(purchases.c.id, purchases.c.test_name, purchases.c.grade, purchases.c.score, purchases.c.total,
+                                                   func.coalesce(tries.c.finished_at, purchases.c.created_at).label("at"))
+                 .select_from(purchases.outerjoin(tries, tries.c.purchase_id == purchases.c.id))
+                 .where(purchases.c.user_id == uid, purchases.c.score.is_not(None)).order_by(purchases.c.id.desc()).limit(20)).mappings()]
+    hard = sorted(((r, n - ok, n) for r, n, ok in rules if n - ok), key=lambda x: (-x[1], x[2]))[:5]
+    return dict(skills=skills, hard=hard, tests=tests)
 
 
 # ---------- monthly plan ----------

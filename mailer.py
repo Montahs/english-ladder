@@ -2,11 +2,8 @@
 
 Streamlit Secrets: SMTP_HOST, SMTP_PORT (587), SMTP_USER, SMTP_PASSWORD, SMTP_FROM (optional).
 """
-import os
 import smtplib
 from email.message import EmailMessage
-
-import streamlit as st
 
 
 def _s(name, default=""):
