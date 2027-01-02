@@ -298,11 +298,39 @@ def toggle_lang():
     ss.lang = "en" if ss.lang == "ar" else "ar"
 
 
+COOKIE = "el_session"
+
+
 def logout():
+    if ss.get("token"):
+        db.end_session(ss.token)
+    ss.token, ss.cookie = None, ""      # "" = remove it from the browser
+    for k in ("pay", "pay_note", "placement", "orders_at", "spoke"):   # nothing of this account stays for the next one
+        ss.pop(k, None)
     ss.user = None
     ss.prog = dict(db.EMPTY, days=[])
     ss.game = None
     ss["nav_guest"] = "home"
+
+
+def logout_all():
+    db.end_all_sessions(ss.user["id"])
+    logout()
+
+
+def remember(u, stay=True):
+    """Keeps this browser signed in after a refresh: 30 days, or until it closes (12 hours at most) on a shared device."""
+    ss.token = db.new_session(u["id"], 24 * 30 if stay else 12)
+    ss.cookie, ss.cookie_age = ss.token, 24 * 3600 * 30 if stay else None
+
+
+def save_cookie():
+    """Streamlit can read cookies but not set them, so a one-line script does it."""
+    if ss.get("cookie") is None:
+        return
+    age = "; max-age=0" if not ss.cookie else f"; max-age={ss.cookie_age}" if ss.cookie_age else ""
+    st.html(f"<script>document.cookie='{COOKIE}={ss.cookie}; path=/; SameSite=Lax{age}'+(location.protocol==='https:'?'; Secure':'')</script>",
+            unsafe_allow_javascript=True)
 
 
 def sign_in(u):
@@ -313,14 +341,22 @@ def sign_in(u):
         ss[navkey()] = "account"
 
 
+if not ss.user and "token" not in ss:  # first run in this tab: the browser may already be signed in
+    ss.token = None
+    known = db.session_user(st.context.cookies.get(COOKIE))
+    if known:
+        ss.user, ss.token = known, st.context.cookies.get(COOKIE)
+        ss.prog = db.load_progress(known["id"])
 if ss.user:  # role, suspension and grade always come from the database, not from the open session
-    fresh = db.get_user(ss.user["id"])
+    fresh = db.session_user(ss.token) if ss.get("token") else db.get_user(ss.user["id"])
     if not fresh or fresh["disabled"]:
+        off = (db.get_user(ss.user["id"]) or {"disabled": True})["disabled"]
         logout()
-        ss.flash.append(("⚠️", T("l_off")))
+        ss.flash.append(("⚠️", T("l_off" if off else "l_ended")))
     else:
         ss.user = fresh
 
+save_cookie()
 top = st.columns([3, 1, 1.6], vertical_alignment="center")
 with top[0]:
     st.markdown(f'<div class="brand"><b>EN</b>{T("brand")}</div>', unsafe_allow_html=True)
@@ -1145,6 +1181,28 @@ def my_purchases():
             st.button(T("pay_check"), icon=":material/refresh:", on_click=recheck, key="po_check")
 
 
+def security_box():
+    with st.expander(T("se_h"), icon=":material/lock:"):
+        with st.form("chpw", clear_on_submit=True):
+            old = st.text_input(T("se_old"), type="password")
+            new = st.text_input(T("fp_new"), type="password", key="se_new")
+            if st.form_submit_button(T("fp_btn")):
+                if len(new) < 8:
+                    st.error(T("r_short"))
+                elif not db.fits(password=new):
+                    st.error(T("too_long"))
+                else:
+                    try:
+                        if db.change_password(ss.user["id"], old, new):
+                            remember(ss.user, stay=ss.get("cookie_age", 1) is not None)
+                            ss.flash.append(("✅", T("se_ok")))
+                            st.rerun()
+                        st.error(T("se_bad"))
+                    except db.TooMany as e:
+                        st.error(F("too_many", m=num(e.minutes)))
+        st.button(T("se_all"), icon=":material/logout:", on_click=logout_all, key="logout_all")
+
+
 def page_account():
     if not ss.user:
         l, r = st.columns(2, gap="large")
@@ -1153,6 +1211,7 @@ def page_account():
             with st.form("login"):
                 em = st.text_input(T("l_mail"))
                 pw = st.text_input(T("l_pass"), type="password")
+                stay = st.checkbox(T("l_stay"), value=True, help=T("l_stay_help"))
                 if st.form_submit_button(T("l_btn"), type="primary", width="stretch"):
                     u, wait = None, 0
                     try:
@@ -1165,6 +1224,7 @@ def page_account():
                         st.error(T("l_off"))
                     elif u:
                         ss.prog = db.load_progress(u["id"])
+                        remember(u, stay)
                         sign_in(u)
                         st.rerun()
                     else:
@@ -1229,6 +1289,7 @@ def page_account():
                             st.error(T("r_code") if role == "teacher" else T("r_exists"))
                         else:
                             ss.prog = db.load_progress(u["id"])
+                            remember(u)
                             sign_in(u)
                             if tr == "gen":
                                 start_placement()
@@ -1243,6 +1304,7 @@ def page_account():
         my_purchases()
     else:
         st.button(T("pages")["tdash"], icon=":material/dashboard:", on_click=go, args=("tdash",), type="primary")
+    security_box()
     if db.can_claim_owner(u):
         with st.form("own"):
             st.subheader(f":material/shield_person: {T('own_h')}")
