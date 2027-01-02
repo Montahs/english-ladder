@@ -3,7 +3,8 @@
   python backup.py create FILE             read DATABASE_URL, write one encrypted file
   python backup.py restore FILE URL        restore into an EMPTY database, then compare every table with the original
   python backup.py daily                   create, upload, download again, restore into BACKUP_VERIFY_URL and compare
-  python backup.py list | fetch NAME FILE  see or download the stored backups
+  python backup.py check                   are all the settings there and well formed? (connects to nothing)
+  python backup.py list | fetch NAME FILE  see the stored backups and which ones were proven, or download one
   add --counts to print the number of rows in each table (never use it where the log is public)
 
 Settings (environment variables only, never in the code):
@@ -29,6 +30,8 @@ import psycopg2
 from psycopg2.extensions import parse_dsn
 
 PREFIX = "english-ladder/"
+NEEDED = ["DATABASE_URL", "BACKUP_PASSPHRASE", "BACKUP_S3_ENDPOINT", "BACKUP_S3_BUCKET", "BACKUP_S3_KEY_ID",
+          "BACKUP_S3_SECRET", "BACKUP_VERIFY_URL"]
 
 
 class Stop(Exception):
@@ -44,18 +47,39 @@ def setting(name):
 
 def parts(url):
     """Connection details. Neon's pooled address can't make a consistent copy, so the direct one is used."""
+    found = re.search(r"postgres(?:ql)?(?:\+\w+)?://([^\s'\"]+)", url)    # also accepts Neon's "psql '...'" form
     try:
-        d = parse_dsn(re.sub(r"^postgres(ql)?(\+\w+)?://", "postgresql://", url.strip().strip("'\"")))
+        d = parse_dsn("postgresql://" + found[1] if found else url)
     except psycopg2.Error:
-        raise Stop("the database address is not valid") from None
-    d["host"] = re.sub(r"^([^.]+)-pooler\.", r"\1.", d.get("host", "localhost"))
+        d = {}
+    if not (d.get("host") and d.get("dbname")):
+        raise Stop("a database address is not valid: it needs a server and a database name")
+    d["host"] = re.sub(r"^([^.]+)-pooler\.", r"\1.", d["host"])
     return d
+
+
+def same(a, b):
+    """Do two addresses lead to the same database?"""
+    a, b = ((d["host"].lower(), d.get("port", "5432"), d["dbname"]) for d in (parts(a), parts(b)))
+    return a == b
+
+
+def check():
+    """Every setting, before anything is read, copied or uploaded. Names what is missing, never its value."""
+    missing = [n for n in NEEDED if not os.environ.get(n, "").strip()]
+    if missing:
+        raise Stop("no backup was made. Missing settings: " + ", ".join(missing))
+    passphrase()
+    endpoint()
+    if same(setting("DATABASE_URL"), setting("BACKUP_VERIFY_URL")):
+        raise Stop("refused: BACKUP_VERIFY_URL is the site's own database")
 
 
 def pg(tool, url, *args, step):
     """Run a PostgreSQL tool. The password goes through the environment, where other users can't see it."""
     d = parts(url)
-    names = dict(host="PGHOST", port="PGPORT", user="PGUSER", password="PGPASSWORD", dbname="PGDATABASE", sslmode="PGSSLMODE")
+    names = dict(host="PGHOST", port="PGPORT", user="PGUSER", password="PGPASSWORD", dbname="PGDATABASE", sslmode="PGSSLMODE",
+                 channel_binding="PGCHANNELBINDING", options="PGOPTIONS")
     env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
     env.update({names[k]: v for k, v in d.items() if k in names})
     run([tool, *args], step, env=env)
@@ -121,8 +145,8 @@ def create(url, out):
         cur.execute("select pg_export_snapshot()")
         snap = cur.fetchone()[0]
         made = fingerprint(cur)
-        if not made["tables"]:
-            raise Stop("the database has no tables, so there is nothing to back up")
+        if "users" not in made["tables"]:
+            raise Stop("this is not the site's database: it has no users table")
         pg("pg_dump", url, "--format=custom", "--no-owner", "--no-privileges", "--schema=public",
            f"--snapshot={snap}", f"--file={tmp / 'db.dump'}", step="copying the database")
         con.rollback()
@@ -144,9 +168,8 @@ def sha(path):
 
 def restore(file, target):
     """Into an empty database only. Raises Stop unless every table matches the original exactly."""
-    same = lambda d: (d["host"].lower(), d.get("port", "5432"), d.get("dbname"))
     live = os.environ.get("DATABASE_URL", "").strip()
-    if live and same(parts(live)) == same(parts(target)):
+    if live and same(live, target):
         raise Stop("refused: the target is the site's own database")
     with tempfile.TemporaryDirectory() as tmp, closing(connect(target)) as con:
         tmp = Path(tmp)
@@ -179,13 +202,17 @@ def restore(file, target):
 
 
 # ---------- storage: any S3-compatible service (Cloudflare R2, Backblaze B2, AWS S3...) ----------
-def bucket():
-    import boto3
-    from botocore.config import Config
+def endpoint():
     url = setting("BACKUP_S3_ENDPOINT")
     if not url.startswith("https://") and not re.match(r"http://(127\.0\.0\.1|localhost)[:/]", url):
         raise Stop("BACKUP_S3_ENDPOINT must start with https://")
-    s3 = boto3.client("s3", endpoint_url=url, region_name=os.environ.get("BACKUP_S3_REGION") or "auto",
+    return url
+
+
+def bucket():
+    import boto3
+    from botocore.config import Config
+    s3 = boto3.client("s3", endpoint_url=endpoint(), region_name=os.environ.get("BACKUP_S3_REGION") or "auto",
                       aws_access_key_id=setting("BACKUP_S3_KEY_ID"), aws_secret_access_key=setting("BACKUP_S3_SECRET"),
                       config=Config(request_checksum_calculation="when_required", response_checksum_validation="when_required",
                                     s3={"addressing_style": "path"}))
@@ -193,19 +220,21 @@ def bucket():
 
 
 def daily():
-    """Fails loudly unless today's file is in the storage AND restores to an exact copy."""
-    src, check = setting("DATABASE_URL"), setting("BACKUP_VERIFY_URL")
-    passphrase()
+    """Fails loudly unless today's file is in the storage AND restores to an exact copy.
+    Only then is NAME.verified stored beside it, so a file without that mark was never proven."""
+    check()
     s3, name = bucket()
     key = f"{PREFIX}{datetime.now(timezone.utc):%Y-%m-%d-%H%M%S}.tar.gpg"
     with tempfile.TemporaryDirectory() as tmp:
         up, down = Path(tmp) / "up", Path(tmp) / "down"
-        create(src, up)
+        create(setting("DATABASE_URL"), up)
         s3.upload_file(str(up), name, key)
         s3.download_file(name, key, str(down))
         if sha(up) != sha(down):
             raise Stop("the stored file differs from the one that was sent")
-        return key, restore(down, check)
+        m = restore(down, setting("BACKUP_VERIFY_URL"))
+        s3.put_object(Bucket=name, Key=key + ".verified", Body=f"{sha(down)} {m['taken']}\n".encode())
+        return key, m
 
 
 def main(argv):
@@ -220,12 +249,16 @@ def main(argv):
             print(f"Restored. All {len(m['tables'])} tables match the original ({m['taken']}).")
         case ["daily"]:
             key, m = daily()
-            print(f"Stored {key}. Downloaded and restored it: all {len(m['tables'])} tables match.")
+            print(f"BACKUP PROVEN: {key} was uploaded, downloaded again and restored. All {len(m['tables'])} tables match.")
+        case ["check"]:
+            check()
+            print("All settings are present. Nothing was connected to, and no backup was made.")
         case ["list"]:
             s3, name = bucket()
-            for page in s3.get_paginator("list_objects_v2").paginate(Bucket=name, Prefix=PREFIX):
-                for o in page.get("Contents", []):
-                    print(o["Key"], f"{o['Size'] / 1e6:.1f} MB")
+            found = {o["Key"]: o["Size"] for page in s3.get_paginator("list_objects_v2").paginate(Bucket=name, Prefix=PREFIX)
+                     for o in page.get("Contents", [])}
+            for k in sorted(k for k in found if not k.endswith(".verified")):
+                print(k, f"{found[k] / 1e6:.1f} MB", "proven" if k + ".verified" in found else "NOT PROVEN")
         case ["fetch", key, out]:
             s3, name = bucket()
             s3.download_file(name, key, out)
