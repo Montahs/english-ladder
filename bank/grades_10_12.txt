@@ -1,0 +1,198 @@
+= 10 1 B2 Ideas, arguments and modern life
+g1 cond_mix|If you had saved some money last year, you ___ able to buy it now.|would be|will be|had been|are
+g2 perf_fut|By next June, she ___ her degree.|will have finished|will finish up|has finished|finishes
+g2 past_perf_cont|He was out of breath because he ___.|had been running|has been running|runs|was run
+g2 rep_verb|He denied ___ the window.|breaking|to break|break|that break
+g2 rep_verb|She accused him ___ lying to her.|of|for|about|with
+g3 rep_verb|They insisted ___ for dinner.|on paying|to pay|paying|for to pay
+g2 pass_rep|The suspect ___ to have left the country.|is thought|thinks|is thinking|thought
+g2 modal_ded_past|I can't find my keys. I ___ have left them at work.|might|can|will to|should to
+g2 had_better|You ___ leave now or you'll miss your flight.|had better|would better|have better|better had to
+g3 its_time|It's high time we ___ something about the traffic.|did|do|will do|have done
+g2 part|___ by the noise, the baby started to cry.|Frightened|Frightening|To frighten|Fright
+g3 part|___ the book twice, I knew the ending well.|Having read|Have read|Being read|To be read
+g2 conj_whereas|My brother loves crowds, ___ I prefer quiet places.|whereas|despite|in spite of|therefore
+g3 conj_provided|You can borrow my car ___ you drive carefully.|provided that|unless|in case of|despite
+g2 adj_ed|The lecture was so ___ that half the audience left.|boring|bored|bore|boredom
+v2|To give reasons so that somebody agrees with you is to ___ them.|persuade|prevent|pretend|provoke
+v2|A ___ person always sees the good side of things.|positive|negative|hostile|passive
+v2|If two things are very much alike, they are ___.|similar|opposite|separate|singular
+v2|An opinion formed unfairly before knowing the facts is a ___.|prejudice|privilege|promise|preface
+v3|The ___ of city life include better transport and more jobs.|benefits|drawbacks|burdens|barriers
+v2|To make something smaller in number or size is to ___ it.|reduce|produce|introduce|induce
+v3|Her explanation was ___; nobody had any questions.|clear|vague|confusing|muddled
+v2|People who use a product or buy services are ___.|consumers|producers|inventors|competitors
+f2|In a discussion: "___, social media has more advantages than disadvantages."|From my point of view|From my eyes of view|On my opinion|In the point of me
+f3|You partly agree. You say: "___"|That's true to some extent, but there is another side.|You are completely right about everything.|I have no idea what this is.|Absolutely not.
+f2|"Shall I send you the details?" "___"|Yes, that would be very helpful.|Yes, you shall not.|No, I'm a detail.|I sent you tomorrow.
+r2|"Critics claim that the new road will destroy farmland. Supporters reply that it will cut journey times by half." The text gives ___.|two opposing views|only one opinion|no opinions|a personal story
+r3|"Sales of printed books, which many had expected to vanish, rose again last year." What had many people expected?|Printed books would disappear.|Printed books would sell well.|Nobody would read.|Prices would fall.
+r3|"He was hardly a stranger to failure: his first three companies had collapsed." This means that he ___.|had failed several times|had never failed|did not know his companies|was afraid of strangers
+r3|"The café banned laptops at weekends. Takings went up, and so did the noise." One effect of the ban was ___.|more income|fewer customers|a quieter café|free internet
+w|persuade=يُقنع;argument=حجة;benefit=فائدة;drawback=عيب;consumer=مستهلك;similar=متشابه;reduce=يقلّل;society=مجتمع;claim=يدّعي;evidence=دليل;prejudice=تحيّز;lifestyle=أسلوب حياة
+o|He denied breaking the window;By next June she will have graduated/She will have graduated by next June;You had better leave now;It is time we did something;The suspect is thought to have escaped;She accused him of lying;You can borrow it provided that you return it;My brother loves crowds whereas I prefer quiet places
+= 10 2 B2 Environment, cities and the future
+g1 pass_ger|Nobody likes ___ treated unfairly.|being|be|to being|been
+g2 fut_cont|Don't call at nine. I ___ the children to bed then.|will be putting|will put out|put|have put
+g2 perf_fut|The builders ___ the bridge by the end of the year.|will have completed|will be complete|have completed|complete
+g2 caus|I'm going to have my eyes ___ tomorrow.|tested|test|testing|to test
+g3 caus|The teacher got the students ___ the classroom themselves.|to tidy|tidy|tidying up it|tidied
+g2 rel_reduced|The bridge ___ in 1900 is still in use.|built|building|which built|was built
+g3 rel_reduced|The man ___ next to the mayor is the architect.|standing|stands|stood by him|who standing
+g2 emph_do|I know you don't believe me, but I ___ lock the door!|did|was|have|am
+g3 inversion|Never before ___ such a crowded square.|had we seen|we had seen|we saw|did we saw
+g2 wish_would|I wish they ___ making so much noise. I can't sleep.|would stop|will stop|stop|had stop
+g2 quant|There has been ___ progress since the last report.|little|few|many|a few
+g3 quant|The city has ___ green spaces than it used to.|fewer|less of|little|more few
+g2 prep_adj|This region is rich ___ natural gas.|in|of|at|by
+g2 prep_verb|The success of the plan depends ___ the weather.|on|of|from|at
+g3 conj_due|The match was cancelled ___ the heavy rain.|due to|because|although|so that
+v2|A person who designs buildings is an ___.|architect|archaeologist|electrician|athlete
+v2|An area of houses at the edge of a city is a ___.|suburb|subway|suitcase|summit
+v2|Roads, bridges, water pipes and power lines are a country's ___.|infrastructure|instruction|intersection|introduction
+v2|The process of more and more people moving to cities is ___.|urbanisation|immunisation|organisation|civil war
+v3|Something that can continue for a long time without harming nature is ___.|sustainable|suspicious|superficial|stubborn
+v2|Gases that trap heat around the Earth are called ___ gases.|greenhouse|glasshouse window|warehouse|lighthouse
+v2|When the roads are full and cars can't move, there is traffic ___.|congestion|construction|connection|collection
+v3|The government will ___ a new law on waste next year.|introduce|induce|inform|interrupt
+f2|"I'm in favour of banning cars from the centre." "___"|What about people who can't walk far?|I'm in favour too of the centre car.|You favour me.|It's a red car.
+f3|You want to give an example. You say: "___"|Take Copenhagen, for instance.|Example me Copenhagen.|In the contrary, Copenhagen.|By example of Copenhagen is.
+f2|You want to end a presentation. You say: "___"|To sum up, there are three main points.|To begin with, welcome.|Firstly, let me explain.|As I will say next week.
+r2|"The old factory has been turned into flats, and its chimney is now a viewing tower." What happened to the factory?|It was given a new use.|It was knocked down.|It is still making goods.|It was moved.
+r3|"Unless the leak is repaired, the reservoir will be empty by August." What could prevent the problem?|repairing the leak|waiting until August|emptying the reservoir|using more water
+r3|"Electric cars produce no exhaust fumes, but the electricity they use may come from coal." The writer's point is that electric cars ___.|are not always completely clean|are worse than all other cars|never use electricity|produce fumes
+r3|"Far from solving the housing crisis, the towers stand half empty." The towers ___.|have not solved the problem|have solved the problem|are full|were never built
+w|architect=مهندس معماري;suburb=ضاحية;sustainable=مستدام;congestion=ازدحام;infrastructure=بنية تحتية;crisis=أزمة;resource=مورد;population=عدد السكان;solve=يحلّ;increase=يزداد;government=حكومة;transport=نقل
+o|Nobody likes being treated unfairly;I am having my eyes tested;The match was cancelled due to rain;This region is rich in natural gas;I wish they would stop shouting;The bridge built in 1900 is still open;Never before had we seen such crowds;It depends on the weather
+= 11 1 B2 Mind, learning and relationships
+g1 wish_past|She regrets ___ harder at university.|not studying|not study|to not study|didn't study
+g2 past_hab|When we were children, Grandpa ___ tell us stories every night.|would|will|is used to|had
+g2 get_used|It took me months to get used to ___ alone.|living|live|lived|have lived
+g2 cond3|Had I known about the traffic, I ___ earlier.|would have left|will leave|had left|left
+g3 cond_alt|___ you need any help, just ring the bell.|Should|Would|Had|Do
+g2 cleft|___ I need is a long holiday.|What|That|Which|It
+g3 cleft|It was my grandmother ___ taught me to read.|who|which|whom|what
+g2 modal_past|You needn't ___ so much food. Half of it is left.|have bought|buy it|bought|had bought
+g2 ger_inf|He stopped ___ a coffee, then continued his journey.|to have|having|have|had
+g3 ger_inf|Try ___ the machine off and on again. That may fix it.|turning|turned|turn|to be turned
+g2 as_if|He talks as if he ___ everything.|knew|knowing|know|to know
+g2 adj_order|She bought a ___ table.|beautiful old wooden|wooden old beautiful|old beautiful wooden|wooden beautiful old
+g2 adv_degree|The exam was ___ impossible; only two people passed.|almost|very|extremely|hard
+g3 inversion|Not until I got home ___ that my phone was missing.|did I realise|I realised|I did realise|realised I
+g2 conj_even|___ he apologised, she refused to speak to him.|Even though|Even|In spite|However
+v2|The ability to understand other people's feelings is ___.|empathy|energy|envy|economy
+v2|Someone who feels sure of their own abilities is ___.|confident|confidential|considerate|convinced by others
+v2|To make somebody want to do something is to ___ them.|motivate|imitate|hesitate|irritate
+v2|Pressure and worry from work or study is called ___.|stress|strength|structure|strategy
+v2|When you ___ something, you learn it so that you can repeat it exactly.|memorise|minimise|summarise|criticise
+v3|He can't decide; he keeps changing his mind. He is ___.|indecisive|independent|indifferent|industrious
+v2|To see something good in someone and respect it is to ___ them.|admire|admit|advise|adopt
+v3|The ___ of the experiment was to test short-term memory.|aim|aid|aisle|arm
+f2|A friend is nervous about an exam. You say: "___"|You've prepared well. I'm sure you'll be fine.|You will surely fail.|Who cares?|It's your fault.
+f3|You want to return to an earlier point. You say: "___"|Going back to what you said before...|Turn your back, please.|Before you said it back...|Come back here!
+f2|"I can't decide what to study." "___"|Have you thought about talking to an adviser?|Decide you can't.|That's a decision of study.|Yes, you can't.
+r3|"Praise the effort, not the talent, say the researchers: children told they are clever often avoid difficult tasks." What may happen if you call a child clever?|The child may avoid challenges.|The child will work harder.|Nothing changes.|The child becomes a researcher.
+r3|"We tend to remember the first and last items on a list and lose the ones in between." Which items do we forget most?|the middle ones|the first ones|the last ones|the longest ones
+r3|"They had drifted apart over the years, yet when they met it was as though no time had passed." The two friends ___.|still felt close|had never met|argued at once|saw each other daily
+r2|"Sleep after studying, not instead of it." The writer thinks that sleep ___.|helps after you study|can replace studying|is a waste of time|should come first
+w|confident=واثق بنفسه;motivate=يحفّز;stress=ضغط نفسي;memory=ذاكرة;behaviour=سلوك;relationship=علاقة;patience=صبر;attitude=موقف;regret=يندم;encourage=يشجّع;mistake=خطأ;trust=يثق
+o|What I need is a long holiday;It was my grandmother who taught me;He talks as if he knew everything;Not until later did I realise it;She bought a beautiful old table;I got used to living alone;You needn't have bought so much food;Even though he apologised she left/She left even though he apologised
+= 11 2 B2 Business, media and decisions
+g1 rep_past_perf|She said she ___ the report the day before.|had sent|has sent|sends|will send
+g2 rep_would|He promised that he ___ me back.|would call|will calling|calls|has called
+g2 pass_rep|It ___ that the company will close two factories.|is reported|reports|has reporting|reported is
+g2 pass_rep|He is said ___ a fortune in his twenties.|to have made|that he made|made|to making
+g3 subj|The board recommended that he ___ immediately.|resign|resigns|resigned to|will resign
+g2 conj_unless|Don't sign anything ___ you have read it first.|until|unless of|by|during
+g2 conj_case|Take my number ___ you get lost.|in case|unless|so|in order
+g2 rel_sent|He sold the company, ___ surprised everyone.|which|what|that|who
+g3 rel_whom|She has three partners, two of ___ live abroad.|whom|who|them|which
+g2 art_zero|He was sent to ___ for stealing from the firm.|prison|the prisoner|a prisons|prisoning
+g3 future_past|I ___ going to apply, but I missed the deadline.|was|am|have been|will be
+g2 comp_mod|The new model is ___ cheaper than the old one.|considerably|very|more|too
+g2 neg_prefix|The two reports are ___: one says profit, the other says loss.|inconsistent|unconsistent|disconsistent|misconsistent
+g3 dep_prep|The manager is responsible ___ training new staff.|for|of|to|with
+g2 phr|The meeting has been put ___ until next week.|off|out|up with|down to
+v2|Money that a company makes after paying its costs is its ___.|profit|debt|budget line|tax
+v2|The plan of how much you can spend is your ___.|budget|gadget|bucket|banquet
+v2|A person who starts their own business is an ___.|entrepreneur|employee|apprentice|heir
+v2|Money that you borrow from a bank is a ___.|loan|salary|receipt|discount
+v2|To talk with another side in order to reach an agreement is to ___.|negotiate|navigate|neglect|nominate
+v3|A legal written agreement between two sides is a ___.|contract|contact|contrast|content
+v2|If the price goes down for a short time, the product is on ___.|sale|salary|debt|strike
+v3|A mistake that could easily have been avoided was caused by ___.|carelessness|caution|courage|courtesy
+f2|In a formal email you begin: "___"|Dear Sir or Madam,|Hey there!|Hi guys,|Yo!
+f2|In a formal email you ask: "___"|I would be grateful if you could send me the price list.|Send the price list now.|Give me prices, OK?|Where's my price list?
+f3|At a meeting: "I'm afraid I have to disagree." This sentence is ___.|polite disagreement|a sign of fear|an agreement|an apology for being late
+r3|"Our first product flopped. It taught us more than any success has since." How does the speaker see the failure?|as a useful lesson|as a disaster with no value|as someone else's fault|as a secret
+r3|"Although profits doubled, the chairman warned shareholders against over-optimism." The chairman was ___.|cautious|angry|delighted without limits|uninterested
+r3|"The offer expires at midnight on the 30th; orders placed after that will be charged in full." On the 31st, customers will ___.|pay the normal price|get the discount|order nothing|pay half price
+r2|"Applicants must be over 18 and hold a clean driving licence." Who can apply?|a 20-year-old driver with a licence|a 17-year-old driver|a 30-year-old without a licence|anyone at all
+w|profit=ربح;budget=ميزانية;loan=قرض;contract=عقد;negotiate=يتفاوض;employee=موظف;customer=زبون;agreement=اتفاق;decision=قرار;discount=خصم;invest=يستثمر;economy=اقتصاد
+o|He promised that he would call;She said she had sent the report;Take my number in case you get lost;The meeting has been put off;He sold the company which surprised us;I was going to apply for it;She is responsible for training staff;It is reported that the factory will close
+= 12 1 B2 Research, language and identity
+g1 perf_fut_cont|By December, I ___ here for ten years.|will have been teaching|will be teach|am teaching|have been taught
+g2 cond_mix|If he weren't so careless, he ___ that mistake yesterday.|wouldn't have made|won't make|hadn't made|doesn't make
+g2 cond_but|___ your help, we would never have finished.|But for|Except you|Unless|Without of
+g2 inversion|Rarely ___ such a detailed study.|have I read|I have read|I read|have read I
+g3 inversion|Only when the results were checked ___ the error.|did they notice|they noticed|they did notice|noticed they
+g2 inversion|No sooner had she sat down ___ the phone rang.|than|when|then|that
+g2 modal_past|They ___ have arrived by now; their plane landed hours ago.|ought to|can|needn't|mustn't
+g3 pass_ger|He resented ___ like a child.|being treated|treating|to treat|be treated
+g2 part_clause|___ no evidence, the court released him.|There being|It being|Being there is|There was
+g3 emph|___ difficult the task may be, we will complete it.|However|Whatever|How|Although
+g2 nom|The ___ of the vaccine took only eleven months.|development|developing it|develop|developer
+g2 hedge|The results ___ to suggest a link between the two.|appear|are appear|appearing|appearance
+g3 rel_prep|The speed ___ the virus spreads has surprised doctors.|at which|which|in that|with
+g2 conj_formal|The sample was small; ___, the findings should be treated with care.|therefore|whereas|although|despite
+g3 conj_formal|___ being expensive, the method is slow.|Besides|Although|Moreover|However
+v2|A short summary at the beginning of a research paper is the ___.|abstract|appendix|index|footnote
+v2|To copy someone's work and say it is yours is ___.|plagiarism|patriotism|optimism|realism
+v2|The language you learn first as a child is your ___ tongue.|mother|father|early|home
+v2|Someone who speaks two languages equally well is ___.|bilingual|biannual|bilateral|illiterate
+v3|An explanation that is not yet proved but can be tested is a ___.|hypothesis|hypocrisy|hierarchy|heritage
+v3|The study was ___: nobody, not even the doctors, knew who got the real drug.|blind|visible|deaf|open
+v2|The facts and numbers collected in a study are ___.|data|dates|debts|doubts
+v3|The word "approximately" is closest in meaning to ___.|roughly|exactly|rarely|suddenly
+f2|In an essay, you introduce a contrast with: "___"|On the other hand,|In addition,|For this reason,|In the same way,
+f2|In an essay, you introduce a conclusion with: "___"|In conclusion,|Firstly,|For example,|At the beginning,
+f3|Which sentence is best in an academic essay?|The evidence suggests that the policy has failed.|The policy is rubbish.|Everybody knows it's bad.|I kinda think it failed.
+r3|"Correlation is not causation: ice cream sales and sunburn rise together, yet neither produces the other." What probably causes both?|hot weather|eating ice cream|staying at home|cold weather
+r3|"The author's claim rests on a survey of 23 students at a single school." What weakness does this show?|The sample is too small.|The survey is too long.|The students were too honest.|The school is too big.
+r3|"A language dies every two weeks or so, and with it a unique way of seeing the world." The tone of this sentence is ___.|regretful|humorous|hopeful|threatening
+r3|"Few would dispute that she changed the field; fewer still read her today." Today, her work is ___.|respected but not widely read|unknown and worthless|read by everyone|strongly disputed
+w|hypothesis=فرضية;plagiarism=انتحال;bilingual=ثنائي اللغة;identity=هوية;survey=استبيان;conclusion=خاتمة;development=تطوّر;method=منهجية;source=مصدر;accurate=دقيق;approximately=تقريبًا;literature=أدب
+o|Rarely have I read such nonsense;But for your help we would have failed/We would have failed but for your help;No sooner had she left than he arrived;He resented being treated like a child;However hard it is we will finish/We will finish however hard it is;The results appear to suggest a link;Only then did they notice the error;There being no evidence he was released
+= 12 2 B2 Ethics, arts and global issues
+g1 past_perf_cont|She ___ for hours before someone finally found her.|had been waiting|has been waiting|is waiting|waits
+g2 fut_to|The president ___ to visit Oman next month, a spokesman announced.|is|will|has been|does
+g2 would_rather|I'd rather you ___ anyone about this.|didn't tell|don't tell|won't tell|not to tell
+g2 cond_suppose|___ you had unlimited money, what would you change?|Supposing|Unless|Provided|Despite
+g3 subj|It is essential that every patient ___ informed of the risks.|be|is being to|being|to be
+g2 caus_get|She got her assistant ___ the flights.|to book|book|booked it|booking for
+g2 inversion|Under no circumstances ___ be left unlocked.|should this door|this door should|this door|does this door
+g3 inversion|So powerful ___ that several trees were torn up.|was the storm|the storm was|the storm|storm was it
+g2 ellipsis|"Will it rain?" "I hope ___."|not|no|it isn't|don't
+g2 part_clause|The painting, ___ for centuries, was found in an attic.|lost|losing|which lost|was lost
+g3 part_clause|___ from a distance, the sculpture looks like a ship.|Seen|Seeing|Saw|To see it
+g2 quant_formal|A great ___ of research has been done on this topic.|deal|number|many|plenty
+g3 quant_formal|The majority of the voters ___ against the proposal.|were|was being|is been|has
+g2 dep_prep|The film is based ___ a true story.|on|in|at|from
+g3 prep_verb|The new law aims to prevent companies ___ polluting rivers.|from|of|to|against to
+v2|The study of what is morally right and wrong is ___.|ethics|ethnics|athletics|economics
+v2|Treating people unfairly because of race, sex or religion is ___.|discrimination|dissertation|destination|determination
+v2|A person forced to leave their country because of war is a ___.|refugee|referee|resident|retailer
+v2|Things passed down from earlier generations, such as old buildings and songs, are our ___.|heritage|hesitation|hermitage cost|harvest
+v3|When all countries' economies become linked together, we call it ___.|globalisation|generalisation|glorification|graduation
+v3|To ___ a problem is to start dealing with it.|tackle|tickle|tangle|trickle
+v2|A work of art made by carving stone or wood is a ___.|sculpture|signature|scripture|structure fire
+v3|The opposite of "abundant" is ___.|scarce|plentiful|ample|rich
+f3|You disagree strongly but politely: "___"|With respect, I see it quite differently.|That's stupid.|Shut up, please.|You know nothing.
+f2|You ask an expert for more detail: "___"|Could you elaborate on that?|Could you evaporate that?|Say more, quick!|What did you ate?
+f2|You thank an audience at the end: "___"|Thank you for listening. Are there any questions?|Thank you for speaking. Goodbye to questions.|Listen to me now.|Why are you here?
+r3|"The gallery returned the statue, admitting it should never have left Benin." The gallery accepts that the statue was ___.|taken wrongly|a fake|too expensive|made in the gallery
+r3|"Her early novels are admired; her later ones are merely bought." The critic thinks the later novels are ___.|less good, though they sell|better than the early ones|impossible to find|unsuccessful in shops
+r3|"Aid that arrives without local advice may do more harm than good." The writer recommends ___.|asking local people|stopping all aid|sending more money only|ignoring advice
+r3|"He spoke at length and said nothing." His speech was ___.|long but empty|short and clear|silent|full of new ideas
+w|ethics=أخلاقيات;refugee=لاجئ;heritage=تراث;equality=مساواة;justice=عدالة;sculpture=منحوتة;poverty=فقر;freedom=حرية;peace=سلام;influence=تأثير;novel=رواية;scarce=نادر
+o|I would rather you didn't tell anyone;Under no circumstances should you open it;The film is based on a true story;She got her assistant to book it;Seen from above it looks tiny/It looks tiny seen from above;A great deal of research has been done;The president is to visit Oman;So powerful was the storm that trees fell

@@ -1,7 +1,7 @@
 """English Ladder | سُلّم الإنجليزية — Streamlit app with a Neon Postgres database."""
 import random
 import secrets
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,7 +12,8 @@ import streamlit as st
 import db
 import mailer
 import payments
-from content import (D, SEED, SENTENCES, GAME_PRICE, HOUR_PRICE, PLAN_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS, VOCAB, level_of)
+import questions
+from content import (D, GAME_PRICE, HOUR_PRICE, PLAN_PRICE, KINDS, LEVELS, RANK_XP, STAGES, TEST_PRICE, TRACKS)
 
 st.set_page_config(page_title="سُلّم الإنجليزية | منهج الإنجليزي قطر وفلسطين · English Ladder", page_icon="📘", layout="wide")
 
@@ -45,6 +46,10 @@ def T(k):
 
 def F(k, **kw):
     return T(k).format(**kw)
+
+
+def doha_now():
+    return datetime.now(ZoneInfo("Asia/Qatar")).replace(tzinfo=None)
 
 
 def num(n):
@@ -205,31 +210,32 @@ def add_badge(i):
         ss.prog["badges"] = ",".join(map(str, sorted(b)))
 
 
-def save_prog():
-    today = date.today().isoformat()
+def earn_badges():
+    today = db.today().isoformat()
     if today not in ss.prog["days"]:
         ss.prog["days"].append(today)
     if db.streak(ss.prog["days"]) >= 3:
         add_badge(4)
     if ss.prog["xp"] >= 500:
         add_badge(3)
-    if ss.user:
-        ss.prog.update(db.save_progress(ss.user["id"], ss.prog))
 
 
-def award(xp, kind=None, right=None):
+def record(entry, cap=None, pid=None):
+    """Saves one answer with its points and says what was earned. False if it was already answered on another screen."""
     before = rank_of(ss.prog["xp"])
-    ss.prog["xp"] += xp
-    if kind:
-        ss.prog[kind + "_t"] += 1
-        if right:
-            ss.prog[kind + "_c"] += 1
-    save_prog()
+    earn_badges()
+    done = db.save_answer(ss.user["id"], ss.prog, entry, cap, pid)
+    if not done:
+        ss.prog = db.load_progress(ss.user["id"])
+        return False
+    xp, merged = done
+    ss.prog.update(merged)
     after = rank_of(ss.prog["xp"])
     if after > before:
         ss.flash.append(("🎉", F("levelup", r=T("ranks")[after])))
     elif xp:
         ss.flash.append(("⭐", F("xp_gain", x=num(xp))))
+    return True
 
 
 # ---------------- flags ----------------
@@ -505,9 +511,9 @@ elif db.is_local():
 def _mcq_items(rows):
     items = []
     for r in rows:
-        opts = [r["a"]] + [w for w in r["w"] if w]
+        opts = [r["a"]] + [w for w in r["w"] if w and w != r["a"]]
         random.shuffle(opts)
-        items.append(dict(q=r["q"], a=r["a"], opts=opts))
+        items.append(dict(r, opts=opts))
     return items
 
 
@@ -517,66 +523,97 @@ def start_game(g, c, grade, term):
         ss.game = dict(type="quiz", kind="vocab", prompt="choose", items=_mcq_items(rows))
     else:
         ss.game = dict(type="order", kind="sent", items=random.sample(g["questions"], len(g["questions"])))
-    ss.game.update(c=c, g=grade, term=term, title=game_title(g), gid=g["id"], i=0, score=0, fb=None, done=False)
+    ss.game.update(c=c, g=grade, term=term, title=game_title(g), gid=g["id"], i=0, score=0, fb=None, done=False, missed=[])
     if ss.game["type"] == "order":
         _order_setup()
 
 
-TEST_SIZES = [10, 10, 20, 30]
+TEST_SIZES = [10, 10, 20, 30]     # what each test promises: quick vocabulary, quick grammar, mid-term, end of term
+
+
+def test_questions(c, g, term, i):
+    """Exactly the promised number of different questions, easy to hard, in fair shares of each skill. [] if the bank is too small."""
+    n = TEST_SIZES[i]
+    if i == 0:
+        bank = questions.get(c, g, term)["words"]
+        rows = [{"q": en, "a": ar, "w": random.sample([x[1] for x in bank if x[1] != ar], 3), "skill": "vocabulary", "mean": True}
+                for en, ar in random.sample(bank, min(n, len(bank)))]
+        return rows if len(rows) == n else []
+    pool = db.test_pool(c, g, term)
+    if i == 1:
+        pool = [q for q in pool if q.get("skill") == "grammar"]
+    if len(pool) < n:
+        return []
+    groups = {}
+    for q in random.sample(pool, len(pool)):
+        groups.setdefault(q.get("skill") or "other", []).append(q)
+    rows = []
+    while len(rows) < n:       # one from the group that is furthest behind its share
+        k = max((k for k in groups if groups[k]), key=lambda k: len(groups[k]) / sum(q.get("skill", "other") == k for q in pool))
+        rows.append(groups[k].pop())
+    return sorted(rows, key=lambda q: q.get("level", 2))
 
 
 def start_test(c, g, term, title, pid, kind_i=0):
-    """Vocabulary test = word meanings; the others draw from the teacher's question bank for this grade/term."""
-    n = TEST_SIZES[kind_i] if kind_i < len(TEST_SIZES) else 10
-    pool = [q for gm in db.list_games(c, g, term) if gm["gtype"] == "mcq" for q in gm["questions"]]
-    if kind_i > 0 and len(pool) >= 6:
-        rows, prompt = random.sample(pool, min(n, len(pool))), "choose"
-    else:
-        bank = VOCAB[level_of(g) if c != "gen" else "mid"]
-        rows, prompt = [], "whatmean"
-        for en, ar in random.sample(bank, min(n, len(bank))):
-            rows.append({"q": en, "a": ar, "w": random.sample([x[1] for x in bank if x[1] != ar], 3)})
-    ss.game = dict(type="quiz", kind="test", prompt=prompt, items=_mcq_items(rows), c=c, g=g, term=term, title=title,
-                   gid=None, pid=pid, i=0, score=0, fb=None, done=False)
+    """Opens a bought test, or continues it where it stopped."""
+    t = db.start_attempt(ss.user["id"], pid, _mcq_items(test_questions(c, g, term, kind_i)))
+    if not t:
+        ss.flash.append(("⚠️", T("t_soon")))
+        return
+    ss.game = dict(type="quiz", kind="test", items=t["items"], c=c, g=g, term=term, title=title, gid=None, pid=pid,
+                   i=t["done"], score=t["score"], fb=None, done=t["done"] >= len(t["items"]), missed=[])
+
+
+def sentence(it):
+    """An order question is the sentence, or {s: sentence, alt: [other correct orders]}."""
+    return (it["s"], it["alt"]) if isinstance(it, dict) else (it, [])
 
 
 def _order_setup():
     gm = ss.game
-    words = gm["items"][gm["i"]].split()
+    words = sentence(gm["items"][gm["i"]])[0].split()
     pool = list(enumerate(words))
     random.shuffle(pool)
     gm["pool"], gm["ans"] = pool, []
 
 
-def _finish():
+def _save(ok, xp, q, given, skill, rule=None):
+    """One answer: score, badges, points and the log, saved in one step. False if this test moved on elsewhere."""
     gm = ss.game
-    gm["done"] = True
-    n = len(gm["items"])
-    if gm["kind"] == "test":
-        ss.prog["tests"] += 1
-        add_badge(1)
-        if gm.get("pid") and ss.user:
-            db.finish_purchase(gm["pid"], gm["score"], n)
-        bonus = 40
-    else:
-        ss.prog["games"] += 1
-        add_badge(0)
-        bonus = 20
-    if gm["score"] == n:
-        add_badge(2)
-    award(bonus)
+    n, last, test = len(gm["items"]), gm["i"] + 1 >= len(gm["items"]), gm["kind"] == "test"
+    score = gm["score"] + ok
+    ss.prog[gm["kind"] + "_t"] += 1
+    ss.prog[gm["kind"] + "_c"] += ok
+    if last:
+        ss.prog["tests" if test else "games"] += 1
+        add_badge(1 if test else 0)
+        if score == n:
+            add_badge(2)
+    entry = dict(i=gm["i"], kind="test" if test else "game", skill=skill, rule=rule, game_id=gm["gid"], curriculum=gm["c"], grade=gm["g"],
+                 term=gm["term"], q=q, given=given, ok=ok, xp=(xp if ok else 0) + (40 if test else 20) * last)
+    each = 10 if gm["type"] == "quiz" else 15
+    if not record(entry, cap=700 if test else each * n + 20, pid=gm.get("pid")):
+        ss.flash.append(("ℹ️", T("t_moved")))
+        ss.game = None
+        return False
+    gm["score"], gm["i"], gm["done"] = score, gm["i"] + 1, last
+    return True
 
 
 def answer(opt):
     gm = ss.game
     it = gm["items"][gm["i"]]
     ok = opt == it["a"]
-    gm["score"] += ok
-    gm["fb"] = (ok, T("right") if ok else F("wrong", a=it["a"]))
-    award(10 if ok else 0, gm["kind"], ok)
-    gm["i"] += 1
-    if gm["i"] >= len(gm["items"]):
-        _finish()
+    if _save(ok, 10, it["q"], opt, it.get("skill"), it.get("rule")):
+        gm["fb"] = (ok, T("right") if ok else F("wrong", a=it["a"]), "" if ok else why(it))
+        if not ok:
+            gm["missed"].append(dict(it, given=opt))
+
+
+def why(it):
+    """The full sentence, then the reason."""
+    full = f"“{it['q'].replace('___', it['a'])}”" if "___" in it["q"] else ""
+    return "  \n".join(x for x in (full, questions.explain(it, LANG)) if x)
 
 
 def norm(s):
@@ -587,16 +624,15 @@ def pick(k):
     gm = ss.game
     gm["ans"].append(gm["pool"].pop(k))
     if not gm["pool"]:
-        target = gm["items"][gm["i"]]
-        ok = norm(" ".join(w for _, w in gm["ans"])) == norm(target)
-        gm["score"] += ok
-        gm["fb"] = (ok, T("right") if ok else F("order_close", s=target))
-        award(15 if ok else 0, "sent", ok)
-        gm["i"] += 1
-        if gm["i"] >= len(gm["items"]):
-            _finish()
-        else:
-            _order_setup()
+        target, others = sentence(gm["items"][gm["i"]])
+        said = " ".join(w for _, w in gm["ans"])
+        ok = norm(said) in {norm(x) for x in (target, *others)}
+        if _save(ok, 15, target, said, "order"):
+            gm["fb"] = (ok, T("right") if ok else F("order_close", s=target), "")
+            if not ok:
+                gm["missed"].append(dict(q=target, a=target, given=said))
+            if not gm["done"]:
+                _order_setup()
 
 
 def unpick():
@@ -631,14 +667,15 @@ def render_game():
             if gm["kind"] != "test":
                 a.button(T("again"), icon=":material/replay:", type="primary", on_click=restart_game, width="stretch")
             b.button(T("close"), on_click=close_game, width="stretch")
+            show_review(db.test_review(ss.user["id"], gm["pid"]) if gm["kind"] == "test" else gm["missed"])
             return
         if gm["fb"]:
-            (st.success if gm["fb"][0] else st.error)(gm["fb"][1])
+            (st.success if gm["fb"][0] else st.error)(gm["fb"][1] + ("  \n" + esc(gm["fb"][2]) if gm["fb"][2] else ""))
         st.progress(gm["i"] / n, text=(F("q_of", a=num(gm["i"] + 1), b=num(n)) if gm["type"] == "quiz" else F("s_of", a=num(gm["i"] + 1), b=num(n))) + "  ·  " + F("score", s=num(gm["score"])))
         if gm["type"] == "quiz":
             it = gm["items"][gm["i"]]
             cls = "bigq long" if len(it["q"]) > 18 else "bigq"
-            st.markdown(f"<p style='text-align:center;color:#6b5560;margin:0'>{T(gm['prompt'])}</p><div class='{cls}'>{esc(it['q'])}</div>", unsafe_allow_html=True)
+            st.markdown(f"<p style='text-align:center;color:#6b5560;margin:0'>{T('whatmean' if it.get('mean') else 'choose')}</p><div class='{cls}'>{esc(it['q'])}</div>", unsafe_allow_html=True)
             speak_buttons([it["q"]], height=52)
             cols = st.columns(2)
             for k, o in enumerate(it["opts"]):
@@ -651,6 +688,19 @@ def render_game():
                 cols[k % len(cols)].button(w, key=f"w{gm['i']}_{k}_{len(gm['pool'])}", on_click=pick, args=(k,), width="stretch")
             st.button(T("undo"), icon=":material/undo:", on_click=unpick, disabled=not gm["ans"])
         st.button(T("stop"), on_click=close_game, key="stopgame")
+
+
+def show_review(rows):
+    """After the last question: each mistake with the right answer and the reason."""
+    wrong = [r for r in rows if r["given"] != r["a"]]
+    if not wrong:
+        return
+    with st.expander(F("rev_h", n=num(len(wrong))), icon=":material/school:", expanded=True):
+        for r in wrong:
+            st.markdown(f"**{esc(r['q'])}**  \n{F('rev_you', a=esc(r['given']))} · {F('wrong', a=esc(r['a']))}")
+            note = questions.explain(r, LANG)
+            if note:
+                st.caption(esc(note))
 
 
 def speak_buttons(items, height=None):
@@ -666,12 +716,12 @@ const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('en'));if(v)u.voic
                       height=h)
 
 
-def render_speaking(lvl, key):
+def render_speaking(c, grade, term, key):
+    bank = questions.get(c, grade, term)
     st.subheader(f":material/record_voice_over: {T('sp_h')}")
     st.caption(T("sp_p"))
-    words = [en for en, _ in VOCAB[lvl]]
-    speak_buttons(words)
-    speak_buttons(SENTENCES[lvl][:3], height=110)
+    speak_buttons([en for en, _ in bank["words"]])
+    speak_buttons([sentence(x)[0] for x in bank["order"][:3]], height=110)
     st.markdown(f"**{T('sp_rec')}**")
     rec = st.audio_input(T("sp_rec"), key=f"rec_{key}", label_visibility="collapsed")
     if rec is not None:
@@ -679,7 +729,7 @@ def render_speaking(lvl, key):
         done = ss.setdefault("spoke", set())
         if ss.user and rec.file_id not in done:
             done.add(rec.file_id)
-            award(5)
+            record(dict(kind="speak", skill="speaking", curriculum=c, grade=grade, term=term, ok=None, xp=5), cap=25)
     st.caption(T("sp_note"))
 
 
@@ -691,15 +741,16 @@ def buy_game(g, c, grade, term):
 
 
 def render_games(c, grade, term):
-    games = db.list_games(c, grade, term)
+    owned = db.unlocked_games(ss.user["id"]) if ss.user else set()
+    games = db.list_games(c, grade, term, owned=owned)
     st.caption(F("g_note", p=money(GAME_PRICE)))
+    st.caption(T("bank_note"))
     plan_card()
     if not ss.user:
         st.warning(T("g_login"), icon=":material/lock:")
     if not games:
         st.info(T("g_none"), icon=":material/sports_esports:")
         return
-    owned = db.unlocked_games(ss.user["id"]) if ss.user else set()
     free = is_staff(ss.user) or has_plan()
     groups = {}
     for g in games:
@@ -864,14 +915,17 @@ def page_curriculum(c, locked=False):
         elif kind == "games":
             render_games(c, g, term)
         elif kind == "speak":
-            render_speaking(level_of(g), f"{c}{g}")
+            render_speaking(c, g, term, f"{c}{g}{term}")
         else:
-            st.caption(T("tests_note") + " " + T("tests_bank"))
+            st.caption(T("tests_note") + " " + T("tests_bank") + " " + T("bank_note"))
             if not ss.user:
                 st.warning(T("test_login"), icon=":material/lock:")
             owned_tests = db.open_tests(ss.user["id"], c, g) if ss.user else {}
             plan_on = has_plan()
             plan_card()
+            pool = db.test_pool(c, g, term)
+            ready = [True, sum(q.get("skill") == "grammar" for q in pool) >= TEST_SIZES[1],
+                     len(pool) >= TEST_SIZES[2], len(pool) >= TEST_SIZES[3]]
             cols = st.columns(2)
             for i, (title, desc) in enumerate(T("tests")):
                 with cols[i % 2].container(border=True):
@@ -879,7 +933,9 @@ def page_curriculum(c, locked=False):
                     st.write(f"{desc} · **{money(TEST_PRICE)}**")
                     name = f"{D['ar']['tests'][i][0]} · {D['ar']['terms'][term - 1]}"
                     shown = f"{title} · {T('terms')[term - 1]}"
-                    if name in owned_tests:
+                    if name not in owned_tests and not ready[i]:
+                        st.caption(T("t_soon"))       # never sold with fewer questions than promised
+                    elif name in owned_tests:
                         if st.button(T("start_test"), key=f"t{c}{i}", type="primary", icon=":material/play_arrow:", width="stretch"):
                             start_test(c, g, term, shown, owned_tests[name], i)
                             st.rerun()
@@ -936,7 +992,7 @@ def page_general(locked=False):
             else:
                 render_games("gen", lvl, 1)
         with st.container(border=True):
-            render_speaking({1: "low", 2: "low", 3: "mid", 4: "high", 5: "high"}[lvl], f"gen{lvl}")
+            render_speaking("gen", lvl, 1, f"gen{lvl}")
     st.markdown(f"<p class='motiv'>{T('gen_m')}</p>", unsafe_allow_html=True)
 
 
@@ -979,10 +1035,6 @@ def render_progress():
         tip = T("pr_tip")[0 if P["xp"] == 0 else 1 if r < 1 else 2 if r < 3 else 3]
         st.markdown(f"<p style='font:700 19px {FONT};color:{M};margin-top:14px'>{tip}</p>", unsafe_allow_html=True)
         confirm(T("pr_reset"), "pr_reset", reset_prog, ask="cf_reset", type="tertiary")
-
-
-def doha_now():
-    return datetime.now(ZoneInfo("Asia/Qatar")).replace(tzinfo=None)
 
 
 def my_live():
@@ -1102,7 +1154,7 @@ def page_booking():
             phone = b.text_input(T("f_phone"))
             grade = st.selectbox(T("f_grade"), gopts, index=gidx, format_func=gfmt)
             c, d = st.columns(2)
-            day = c.date_input(T("f_date"), min_value=date.today(), value=date.today())
+            day = c.date_input(T("f_date"), min_value=doha_now().date(), value=doha_now().date())
             tm = d.selectbox(T("f_time"), list(range(9, 22)), format_func=tfmt)
             if st.form_submit_button(T("f_submit"), type="primary", width="stretch"):
                 if not name.strip() or not phone.strip():
@@ -1337,7 +1389,24 @@ def drop_game(gid):
     ss.flash.append(("🗑️", T("ge_deleted")) if gone else ("🙈", T("ge_hidden")))
 
 
+def put_starters(actor):
+    new, old = db.add_starters(actor)
+    ss.flash.append(("✅", F("sg_done", n=num(new), h=num(old))))
+
+
+def starters_box():
+    """Offers the new ready-made games to a site that still shows the repeated first-release ones."""
+    if ss.user["role"] != "owner" and db.has_owner():
+        return
+    new, old = db.starters_waiting()
+    if new or old:
+        with st.container(border=True):
+            st.markdown(F("sg_p", n=num(len(new)), h=num(len(old))))
+            confirm(T("sg_go"), "starters", put_starters, (ss.user["id"],), ask="cf_sg", icon=":material/library_add:")
+
+
 def games_editor():
+    starters_box()
     a, b, c = st.columns(3)
     cur = a.selectbox(T("d_cur"), TRACKS, format_func=cur_name, key="ge_cur")
     grade = b.selectbox(T("r_level") if cur == "gen" else T("grade_pick"), list(range(1, 6 if cur == "gen" else 13)),
@@ -1364,34 +1433,64 @@ def games_editor():
         gtype = st.segmented_control(T("ge_type"), options=["mcq", "order", "link"], default=g["gtype"] if g else "mcq",
                                      format_func=lambda t: T("g_types")[t], key="y" + k) or "mcq"
         qs, url = [], None
+        bad = []
         if gtype == "mcq":
             st.caption(T("ge_help_mcq"))
-            cols = [T("ge_q"), T("ge_a"), F("ge_w", n=num(1)), F("ge_w", n=num(2)), F("ge_w", n=num(3))]
-            src = [[r["q"], r["a"], *(r["w"] + ["", "", ""])[:3]] for r in (g["questions"] if g and g["gtype"] == "mcq" else [])]
+            cols = [T("ge_q"), T("ge_a"), F("ge_w", n=num(1)), F("ge_w", n=num(2)), F("ge_w", n=num(3)), T("ge_skill"), T("ge_level"), T("ge_why")]
+            old = {r["q"]: r for r in (g["questions"] if g and g["gtype"] == "mcq" else [])}
+            src = [[r["q"], r["a"], *(r["w"] + ["", "", ""])[:3], r.get("skill") or "", str(r.get("level") or ""), r.get("why") or ""] for r in old.values()]
             up = st.file_uploader(T("ge_import"), type=["xlsx", "csv"], key="im" + k, help=T("ge_import_help"))
             ek = "e" + k
             if up is not None:
                 try:
                     raw = pd.read_csv(up, dtype=str) if up.name.lower().endswith(".csv") else pd.read_excel(up, dtype=str)
-                    src = [[clean(v) for v in (list(r) + ["", "", "", "", ""])[:5]] for r in raw.itertuples(index=False)]
+                    src = [[clean(v) for v in (list(r) + [""] * 8)[:8]] for r in raw.itertuples(index=False)]
                     ek += up.file_id
                     st.success(F("ge_imported", n=num(len(src))))
                 except Exception:
                     st.error(T("ge_import_help"))
             df = pd.DataFrame(src, columns=cols).astype("object")
-            ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key=ek,
-                                column_config={cc: st.column_config.TextColumn(cc) for cc in cols})
-            for _, row in ed.iterrows():
+            conf = {cc: st.column_config.TextColumn(cc) for cc in cols}
+            conf[T("ge_skill")] = st.column_config.SelectboxColumn(T("ge_skill"), options=["", *T("skill_names")], format_func=lambda x: T("skill_names").get(x, x))
+            conf[T("ge_level")] = st.column_config.SelectboxColumn(T("ge_level"), options=["", "1", "2", "3"], help=T("ge_level_help"))
+            ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key=ek, column_config=conf)
+            for row_no, (_, row) in enumerate(ed.iterrows(), 1):
                 vals = [clean(v) for v in row.tolist()]
-                if vals[0] and vals[1] and any(vals[2:]):
-                    qs.append({"q": vals[0], "a": vals[1], "w": [v for v in vals[2:] if v]})
+                if not any(vals):
+                    continue
+                wrongs = [v for v in vals[2:5] if v]
+                if not vals[0] or not vals[1] or not wrongs or len({v.lower() for v in (vals[1], *wrongs)}) != len(wrongs) + 1:
+                    bad.append(row_no)
+                    continue
+                q = {"q": vals[0], "a": vals[1], "w": wrongs}
+                if vals[5] in T("skill_names"):
+                    q["skill"] = vals[5]
+                if vals[6] in ("1", "2", "3"):
+                    q["level"] = int(vals[6])
+                if vals[7]:
+                    q["why"] = vals[7]
+                if old.get(vals[0], {}).get("rule") and old[vals[0]]["a"] == vals[1]:
+                    q["rule"] = old[vals[0]]["rule"]
+                qs.append(q)
+            if bad:
+                st.warning(F("ge_bad", n="، ".join(num(x) for x in bad)), icon=":material/warning:")
         elif gtype == "order":
             st.caption(T("ge_help_order"))
-            src = g["questions"] if g and g["gtype"] == "order" else []
+            src = [" / ".join([sentence(x)[0], *sentence(x)[1]]) for x in (g["questions"] if g and g["gtype"] == "order" else [])]
             df = pd.DataFrame({T("ge_s"): src}, dtype="object")
             ed = st.data_editor(df, num_rows="dynamic", hide_index=True, width="stretch", key="e" + k,
                                 column_config={T("ge_s"): st.column_config.TextColumn(T("ge_s"))})
-            qs = [clean(v) for v in ed[T("ge_s")].tolist() if len(clean(v).split()) >= 2]
+            for row_no, v in enumerate(ed[T("ge_s")].tolist(), 1):
+                first, *alt = [x.strip() for x in clean(v).split("/")]
+                alt = [x for x in alt if x]
+                if not first and not alt:
+                    continue
+                if len(first.split()) < 2 or any(sorted(norm(x).split()) != sorted(norm(first).split()) for x in alt):
+                    bad.append(row_no)
+                else:
+                    qs.append(dict(s=first, alt=alt) if alt else first)
+            if bad:
+                st.warning(F("ge_bad_s", n="، ".join(num(x) for x in bad)), icon=":material/warning:")
         else:
             st.caption(T("ge_help_link"))
             url = st.text_input(T("ge_url"), value=(g["url"] or "") if g else "", key="u" + k).strip()
@@ -1399,6 +1498,8 @@ def games_editor():
         if s1.button(T("ge_save"), type="primary", icon=":material/save:", key="s" + k, width="stretch"):
             if not title.strip() or (gtype != "link" and not qs):
                 st.error(T("ge_err"))
+            elif bad:
+                st.error(F("ge_bad" if gtype == "mcq" else "ge_bad_s", n="، ".join(num(x) for x in bad)))
             elif gtype == "link" and not url.startswith("https://"):
                 st.error(T("ge_err_url"))
             elif not db.fits(title=title.strip(), unit=unit.strip(), url=url):
@@ -1425,7 +1526,7 @@ def live_editor():
     with st.form("live", clear_on_submit=True):
         title = st.text_input(T("lv_title"))
         c, d = st.columns(2)
-        day = c.date_input(T("lv_date"), min_value=date.today(), value=date.today())
+        day = c.date_input(T("lv_date"), min_value=doha_now().date(), value=doha_now().date())
         tm = d.time_input(T("lv_time"), value=time(18, 0), step=900)
         url = st.text_input(T("lv_url")).strip()
         if st.form_submit_button(T("lv_add"), type="primary", icon=":material/add:"):
@@ -1613,18 +1714,18 @@ def page_teacher():
 
 # ---------------- placement test ----------------
 def start_placement():
-    rows = SEED[("low", 1)]["mcq"][:3] + SEED[("low", 2)]["mcq"][:2] + SEED[("mid", 1)]["mcq"][:3] + SEED[("mid", 2)]["mcq"][:2] \
-        + SEED[("high", 1)]["mcq"][:3] + SEED[("high", 2)]["mcq"][:2]
-    ss.placement = dict(items=_mcq_items(rows), i=0, score=0, level=None)
+    ss.placement = dict(items=_mcq_items([dict(q, lv=lv) for lv, q in questions.placement()]), i=0, score=0, right={}, level=None)
 
 
 def pl_answer(opt):
     pl = ss.placement
-    pl["score"] += opt == pl["items"][pl["i"]]["a"]
+    it = pl["items"][pl["i"]]
+    if opt == it["a"]:
+        pl["score"] += 1
+        pl["right"][it["lv"]] = pl["right"].get(it["lv"], 0) + 1
     pl["i"] += 1
     if pl["i"] >= len(pl["items"]):
-        s_ = pl["score"]
-        pl["level"] = 1 if s_ <= 4 else 2 if s_ <= 7 else 3 if s_ <= 10 else 4 if s_ <= 12 else 5
+        pl["level"] = questions.placed(pl["right"])
         if ss.user["role"] == "student" and ss.user.get("track") in (None, "gen"):
             ss.user = db.set_track(ss.user["id"], "gen", pl["level"])
             ss.pop("gen_lvl_w", None)

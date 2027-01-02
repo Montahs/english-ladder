@@ -5,7 +5,7 @@ import json
 import os
 import re
 import secrets
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 import streamlit as st
@@ -14,6 +14,7 @@ from sqlalchemy import (Boolean, Column, Date, DateTime, ForeignKey, Index, Inte
                         func, insert, inspect, or_, select, text, update)
 
 import content
+import questions
 
 meta = MetaData()
 
@@ -77,6 +78,7 @@ games = Table("games", meta,
     Column("questions", Text), Column("url", String(500)),
     Column("price", Integer, default=content.GAME_PRICE), Column("active", Boolean, default=True),
     Column("unit", String(120)),                                   # unit / lesson name (optional)
+    Column("src", String(40)),                                     # which ready-made game it came from
     Column("created_at", DateTime, default=datetime.utcnow))
 
 game_unlocks = Table("game_unlocks", meta,
@@ -132,13 +134,28 @@ attempts = Table("auth_attempts", meta,                            # for limitin
     Column("ok", Boolean, default=False), Column("at", DateTime, nullable=False),
     Index("ix_auth_attempts_lookup", "kind", "key", "at"))
 
+tries = Table("test_attempts", meta,                               # one try for each bought test, kept question by question
+    Column("purchase_id", Integer, ForeignKey("test_purchases.id", ondelete="CASCADE"), primary_key=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("items", Text, nullable=False), Column("done", Integer, default=0), Column("score", Integer, default=0),
+    Column("started_at", DateTime), Column("finished_at", DateTime))
+
+answers = Table("answers", meta,                                   # every answer: what each student knows, and fair points
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False), Column("at", DateTime, nullable=False),
+    Column("kind", String(10)), Column("skill", String(20)), Column("rule", String(30)),   # kind: game / test / speak
+    Column("game_id", Integer), Column("purchase_id", Integer),
+    Column("curriculum", String(10)), Column("grade", Integer), Column("term", Integer),
+    Column("q", String(300)), Column("given", String(300)), Column("ok", Boolean), Column("xp", Integer, default=0),
+    Index("ix_answers_user_at", "user_id", "at"), Index("ix_answers_class_at", "curriculum", "grade", "at"))
+
 sessions = Table("sessions", meta,                                 # one row per signed-in device
     Column("token_hash", String(64), primary_key=True),
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
     Column("created_at", DateTime), Column("expires", DateTime, nullable=False))
 
 # columns added after the first release: (table, column, SQL type)
-_NEW_COLS = [("test_purchases", "mode", "VARCHAR(10)"), ("game_unlocks", "mode", "VARCHAR(10)"), ("subscriptions", "mode", "VARCHAR(10)"),
+_NEW_COLS = [("games", "src", "VARCHAR(40)"), ("test_purchases", "mode", "VARCHAR(10)"), ("game_unlocks", "mode", "VARCHAR(10)"), ("subscriptions", "mode", "VARCHAR(10)"),
              ("orders", "mode", "VARCHAR(10)"), ("orders", "pay_url", "TEXT"), ("orders", "checked_at", "TIMESTAMP"),
              ("orders", "delivered_at", "TIMESTAMP"), ("orders", "note", "VARCHAR(200)"),
              ("users", "disabled", "BOOLEAN DEFAULT FALSE"), ("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
@@ -219,27 +236,18 @@ def _migrate(eng):
                 c.execute(text(f"ALTER TABLE {t} ADD COLUMN {'IF NOT EXISTS ' if c.dialect.name == 'postgresql' else ''}{col} {typ}"))
 
 
-def _seed_rows():
-    rows = []
-    def add(cur, g, term, lvl):
-        b = content.SEED[(lvl, term)]
-        rows.append(dict(curriculum=cur, grade=g, term=term, title="اختر الإجابة الصحيحة", gtype="mcq", questions=json.dumps(b["mcq"], ensure_ascii=False)))
-        rows.append(dict(curriculum=cur, grade=g, term=term, title="رتّب الجملة", gtype="order", questions=json.dumps(b["order"], ensure_ascii=False)))
-    for cur in ("qa", "ps"):
-        for g in range(1, 13):
-            for term in (1, 2):
-                add(cur, g, term, content.level_of(g))
-    for lv, lvl in content.GEN_LEVEL.items():
-        add("gen", lv, 1, lvl)
-    return rows
-
-
 def _seed_games(eng):
     with eng.begin() as c:
         if c.execute(select(func.count(games.c.id))).scalar():
             return
-        now = datetime.utcnow()
-        c.execute(insert(games), [dict(r, url=None, price=content.GAME_PRICE, active=True, created_at=now) for r in _seed_rows()])
+        _add_starters(c, questions.starter_games())
+
+
+def _add_starters(c, rows):
+    now = datetime.utcnow()
+    if rows:
+        c.execute(insert(games), [dict(r, questions=json.dumps(r["questions"], ensure_ascii=False), url=None, price=content.GAME_PRICE,
+                                       active=True, created_at=now) for r in rows])
 
 
 def is_local():
@@ -541,19 +549,86 @@ def load_progress(uid):
 def save_progress(uid, p):
     """Add what this device earned since its last load/save, so two devices never overwrite each other.
     Returns the merged totals (with a new "base") for the caller to keep."""
-    base = p.get("base") or EMPTY
     with engine().begin() as c:
-        row = c.execute(select(progress).where(progress.c.user_id == uid).with_for_update()).mappings().first()
-        if not row:
-            c.execute(insert(progress).values(user_id=uid, **EMPTY))
-            row = EMPTY
-        vals = {k: (row[k] or 0) + p[k] - base[k] for k in _COUNTS}
-        vals["badges"] = ",".join(sorted(_badges(row["badges"]) | (_badges(p["badges"]) - _badges(base["badges"])), key=int))
-        c.execute(update(progress).where(progress.c.user_id == uid).values(**vals))
-        today = date.today()
-        if not c.execute(select(activity.c.day).where(activity.c.user_id == uid, activity.c.day == today)).first():
-            c.execute(insert(activity).values(user_id=uid, day=today))
+        return _merge_progress(c, uid, p)
+
+
+def _merge_progress(c, uid, p):
+    base = p.get("base") or EMPTY
+    row = c.execute(select(progress).where(progress.c.user_id == uid).with_for_update()).mappings().first()
+    if not row:
+        c.execute(insert(progress).values(user_id=uid, **EMPTY))
+        row = EMPTY
+    vals = {k: (row[k] or 0) + p[k] - base[k] for k in _COUNTS}
+    vals["badges"] = ",".join(sorted(_badges(row["badges"]) | (_badges(p["badges"]) - _badges(base["badges"])), key=int))
+    c.execute(update(progress).where(progress.c.user_id == uid).values(**vals))
+    day = today()
+    if not c.execute(select(activity.c.day).where(activity.c.user_id == uid, activity.c.day == day)).first():
+        c.execute(insert(activity).values(user_id=uid, day=day))
     return dict(vals, base=dict(vals))
+
+
+# ---------- answers ----------
+def today():
+    """The students' day (Doha), not the server's."""
+    return (datetime.utcnow() + timedelta(hours=3)).date()
+
+
+def _day_start():
+    return datetime.combine(today(), datetime.min.time()) - timedelta(hours=3)
+
+
+def start_attempt(uid, pid, items):
+    """The saved questions of a bought test (None if it has none yet and none were given). Opening it again continues it: same questions, same score, no second try."""
+    with engine().begin() as c:
+        owner = c.execute(select(purchases.c.user_id).where(purchases.c.id == pid).with_for_update()).scalar()
+        if owner != uid:
+            raise PermissionError("not your test")
+        r = c.execute(select(tries).where(tries.c.purchase_id == pid)).mappings().first()
+        if not r and not items:
+            return None
+        if not r:
+            c.execute(insert(tries).values(purchase_id=pid, user_id=uid, items=json.dumps(items, ensure_ascii=False), done=0, score=0,
+                                           started_at=datetime.utcnow()))
+            return dict(items=items, done=0, score=0)
+    return dict(items=json.loads(r["items"]), done=r["done"], score=r["score"])
+
+
+def save_answer(uid, p, entry, cap=None, pid=None):
+    """Saves one answer, its points and the progress together. entry: kind, skill, q, given, ok, xp and where it was.
+    cap: the most points this game (or speaking practice) gives in a day. pid: the bought test it belongs to.
+    Returns (points given, merged progress), or None if that test question was already answered on another screen."""
+    with engine().begin() as c:
+        if pid:
+            r = c.execute(select(tries).where(tries.c.purchase_id == pid, tries.c.user_id == uid).with_for_update()).mappings().first()
+            if not r or r["done"] != entry["i"]:
+                return None
+            done, score = r["done"] + 1, r["score"] + bool(entry["ok"])
+            total = len(json.loads(r["items"]))
+            c.execute(update(tries).where(tries.c.purchase_id == pid).values(done=done, score=score,
+                                                                            finished_at=datetime.utcnow() if done == total else None))
+            if done == total:
+                c.execute(update(purchases).where(purchases.c.id == pid).values(score=score, total=total))
+        xp = entry["xp"]
+        if cap is not None:
+            c.execute(select(progress.c.user_id).where(progress.c.user_id == uid).with_for_update())     # one answer at a time per student
+            got = c.execute(select(func.coalesce(func.sum(answers.c.xp), 0)).where(
+                answers.c.user_id == uid, answers.c.kind == entry["kind"], answers.c.at >= _day_start(),
+                answers.c.game_id == entry["game_id"] if entry.get("game_id") else answers.c.game_id.is_(None))).scalar()
+            xp = max(0, min(xp, cap - got))
+        c.execute(insert(answers).values(user_id=uid, at=datetime.utcnow(), purchase_id=pid, xp=xp,
+                                         **{k: entry.get(k) for k in ("kind", "skill", "rule", "game_id", "curriculum", "grade", "term", "ok")},
+                                         q=(entry.get("q") or "")[:300], given=(entry.get("given") or "")[:300]))
+        p["xp"] += xp
+        return xp, _merge_progress(c, uid, p)
+
+
+def test_review(uid, pid):
+    """A finished test's answers, for its owner."""
+    with engine().connect() as c:
+        r = c.execute(select(tries).where(tries.c.purchase_id == pid, tries.c.user_id == uid)).mappings().first()
+        given = [g for (g,) in c.execute(select(answers.c.given).where(answers.c.purchase_id == pid, answers.c.user_id == uid).order_by(answers.c.id))]
+    return [dict(it, given=g) for it, g in zip(json.loads(r["items"]), given)] if r else []
 
 
 def reset_progress(uid):
@@ -563,7 +638,7 @@ def reset_progress(uid):
 
 
 def streak(days):
-    s, d, have = 0, date.today(), set(days)
+    s, d, have = 0, today(), set(days)
     while d.isoformat() in have:
         s += 1
         d -= timedelta(days=1)
@@ -607,11 +682,6 @@ def add_purchase(uid, cur, grade, name, amount):
     """A test opened by the monthly plan (amount 0). Paid tests are delivered by settle_order."""
     with engine().begin() as c:
         return _add_purchase(c, uid, cur, grade, name, amount, _pay_mode())
-
-
-def finish_purchase(pid, score, total):
-    with engine().begin() as c:
-        c.execute(update(purchases).where(purchases.c.id == pid).values(score=score, total=total))
 
 
 def sales_stats():
@@ -679,10 +749,11 @@ def _game(r):
     return g
 
 
-def list_games(cur, grade, term, only_active=True):
+def list_games(cur, grade, term, only_active=True, owned=()):
+    """owned: games this student bought; they stay playable after the teacher hides them."""
     q = select(games).where(games.c.curriculum == cur, games.c.grade == grade, games.c.term == term)
     if only_active:
-        q = q.where(games.c.active.is_(True))
+        q = q.where(or_(games.c.active.is_(True), games.c.id.in_(list(owned))))
     with engine().connect() as c:
         return [_game(r) for r in c.execute(q.order_by(games.c.unit, games.c.id)).mappings()]
 
@@ -708,6 +779,51 @@ def delete_game(gid):
             return False
         c.execute(delete(games).where(games.c.id == gid))
     return True
+
+
+def _first_release(g):
+    """True if this is one of the 12 sets repeated across all grades in the first release, never edited by a teacher."""
+    lvl = content.GEN_LEVEL.get(g["grade"]) if g["curriculum"] == "gen" else content.level_of(g["grade"])
+    return not g["src"] and g["gtype"] in ("mcq", "order") and g["questions"] == content.SEED[(lvl, g["term"] or 1)][g["gtype"]]
+
+
+def starters_waiting():
+    """(ready-made games not added yet, untouched first-release games still shown) as lists."""
+    with engine().connect() as c:
+        have = [_game(r) for r in c.execute(select(games)).mappings()]
+    srcs = {g["src"] for g in have}
+    return [r for r in questions.starter_games() if r["src"] not in srcs], [g for g in have if g["active"] and _first_release(g)]
+
+
+def add_starters(actor_id):
+    """Adds the new ready-made games and hides the untouched old ones. Nothing is deleted, and edited games aren't touched."""
+    u = get_user(actor_id)
+    if not u or u["disabled"] or not (u["role"] == "owner" or (u["role"] == "teacher" and not has_owner())):
+        raise PermissionError("owner only")
+    with engine().begin() as c:
+        _lock(c, "starters")
+        new, old = starters_waiting()
+        _add_starters(c, new)
+        if old:
+            c.execute(update(games).where(games.c.id.in_([g["id"] for g in old])).values(active=False))
+    return len(new), len(old)
+
+
+def test_pool(cur, grade, term):
+    """Questions for this class's tests: the teacher's own first, then the site's bank. The repeated first-release sets are left out.
+    Where a bank game was added to the site, the teacher's version of it counts, so a removed question never returns."""
+    here = list_games(cur, grade, term, only_active=False)
+    rows = [q for g in here if g["active"] and g["gtype"] == "mcq" and not g["src"] and not _first_release(g) for q in g["questions"]]
+    added = {(g["src"] or "").rpartition(":")[2] for g in here if g["src"]}
+    rows += [q for g in here if g["active"] and g["gtype"] == "mcq" and g["src"] for q in g["questions"]]
+    rows += [q for q in questions.get(cur, grade, term)["mcq"] if ("grammar" if q["skill"] == "grammar" else "words") not in added]
+    seen, out = set(), []
+    for q in rows:
+        k = " ".join(q["q"].lower().split())
+        if k not in seen:
+            seen.add(k)
+            out.append(q)
+    return out
 
 
 def unlocked_games(uid):
@@ -955,10 +1071,13 @@ def check_reset_code(email, code):
 
 
 # ---------- leaderboard ----------
-def leaderboard(track, grade, limit=10):
-    q = (select(users.c.id, users.c.name, progress.c.xp).join(progress, progress.c.user_id == users.c.id)
-         .where(users.c.role == "student", users.c.track == track, users.c.grade == grade, progress.c.xp > 0)
-         .order_by(progress.c.xp.desc(), users.c.id).limit(limit))
+def leaderboard(track, grade, limit=10, days=30):
+    """Points earned in this class lately, so changing grade brings no points along and new students can catch up."""
+    pts = func.sum(answers.c.xp).label("xp")
+    q = (select(users.c.id, users.c.name, pts).join(answers, answers.c.user_id == users.c.id)
+         .where(users.c.role == "student", users.c.disabled.is_not(True), users.c.track == track, users.c.grade == grade,
+                answers.c.curriculum == track, answers.c.grade == grade, answers.c.at > datetime.utcnow() - timedelta(days=days))
+         .group_by(users.c.id, users.c.name).having(pts > 0).order_by(pts.desc(), users.c.id).limit(limit))
     with engine().connect() as c:
         return [dict(r) for r in c.execute(q).mappings()]
 

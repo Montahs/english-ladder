@@ -1,0 +1,132 @@
+= 5 1 A2 Healthy living
+g1 quant|You should drink ___ water. Eight glasses is good.|a lot of|many|a few|few
+g2 quant|There are only ___ biscuits left.|a few|a little|much|any
+g2 quant|I have ___ money, so I can't buy the game.|little|few|many|a lot
+g1 should|You look ill. You ___ see a doctor.|should|shouldn't|don't|aren't
+g1 should|You ___ eat too many sweets. They are bad for your teeth.|shouldn't|should|must|have to
+g2 imper|___ your hands before you eat.|Wash|Washing|Washes|To wash
+g2 pres_s|Too much sugar ___ bad for your body.|is|are|be|am
+g2 freq|He ___ to the gym three times a week.|goes|is going|go|going
+g3 adv|Ali ran ___ and won the race.|fast|fastly|quick|more fast
+g2 adv|She sings very ___.|well|good|nice|best
+g2 comp|Fruit is ___ for you than chocolate.|better|good|best|more good
+g3 comp|Running is ___ than walking.|more tiring|tiringer|most tiring|tiring
+g3 ger|I enjoy ___ my bike in the park.|riding|ride|to ride|rode
+g2 inf|I want ___ a doctor one day.|to be|be|being|to being
+v1|If your head hurts, you have a ___.|headache|stomach ache|toothache|cold hand
+v2|Your ___ sends blood around your body.|heart|stomach|skin|bone
+v1|A ___ meal has vegetables, fruit and little fat.|healthy|dirty|heavy|noisy
+v1|Carrots, peas and potatoes are ___.|vegetables|fruits|drinks|sweets
+v2|When you do sport, you ___ calories.|burn|break|cook|write
+v1|You are ill and hot. You have a ___.|fever|party|race|recipe
+v2|The doctor gave me some ___ for my cough.|medicine|advice column|sugar|homework
+v2|You need eight hours of ___ every night.|sleep|lunch|noise|games
+v1|The opposite of "strong" is ___.|weak|tall|brave|heavy
+v2|A ___ tells you how to cook something.|recipe|ticket|receipt|diary
+f1|"What's the matter?" "___"|I've got a sore throat.|It's a hospital.|I'm a doctor.|It doesn't matter to me.
+f2|"You should rest." "___"|You're right. I will.|Yes, I did it tomorrow.|No, I shouldn't help.|It's a bed.
+f2|At the doctor's: "How long have you had this cough?" "___"|For three days.|Three kilometres.|Next week.|It's very long.
+r2|"Water helps your body and your brain. If you feel tired in class, try drinking a glass before coffee or cola." What does the writer advise?|Drink water first.|Drink cola in class.|Stop drinking.|Sleep in class.
+r2|"Maryam used to eat crisps at break. Now she brings dates and nuts." What changed?|Her snack is healthier.|She stopped eating.|She eats more crisps.|She has no break.
+r1|"Mix the flour and eggs. Add milk. Cook for ten minutes." What is this text?|a recipe|a letter|a news story|a poem
+w|healthy food=طعام صحي;vegetables=خضروات;headache=صداع;medicine=دواء;exercise=تمرين رياضي;heart=قلب;strong=قوي;weak=ضعيف;sleep=نوم;sugar=سكر;recipe=وصفة طعام;fever=حمّى
+o|You should drink more water;I enjoy riding my bike;She wants to be a doctor;There are only a few biscuits;Fruit is better than chocolate;He goes swimming twice a week/Twice a week he goes swimming;You shouldn't eat too many sweets;Wash your hands before you eat/Before you eat wash your hands
+= 5 2 A2 Travel and the past
+g1 past_reg|We ___ in a hotel near the sea.|stayed|stay|staied|staying
+g2 past_ir|The plane ___ two hours late.|left|leaved|leave|leaves
+g2 past_ir|I ___ many photos on the trip.|took|taked|take|taken
+g2 past_cont|I ___ TV when you called.|was watching|watch|am watching|were watching
+g2 past_cont|They ___ having dinner at eight o'clock last night.|were|was|are|did
+g3 past_cont|While she ___, it started to snow.|was walking|walked to|is walking|walks
+g2 going_to|We ___ going to fly to Jordan next month.|are|is|will|do
+g2 will|"The phone is ringing." "I ___ answer it."|will|am|going|do
+g2 prep_move|The boat went ___ the bridge.|under|between|at|during
+g2 prep_time|We arrived ___ midnight.|at|in|on|to
+g2 sup|This is the ___ city I have ever visited.|most beautiful|beautifulest|more beautiful|beautiful
+g3 comp_as|My suitcase is as ___ as yours.|heavy|heavier|heaviest|more heavy
+g2 wh|"___ did it take?" "Three hours."|How long|How far|How often|How much
+g3 rel|The man ___ carried our bags was very kind.|who|which|where|whose
+v1|You need a ___ to travel to another country.|passport|library card|menu|uniform
+v1|A person who travels to see new places is a ___.|tourist|neighbour|patient|referee
+v2|Before you fly, you must ___ your suitcase.|pack|paint|plant|borrow
+v1|You stay in a ___ when you travel.|hotel|factory|court|stadium
+v2|A ___ shows you streets and cities.|map|menu|novel|mirror
+v2|The bus was full, so we had to ___ for the next one.|wait|look|ask|pay
+v1|A ticket to go and come back is a ___ ticket.|return|single|free|lost
+v2|The ___ tells passengers about safety on the plane.|flight attendant|shop assistant|librarian|gardener
+v2|Old things from the past are kept in a ___.|museum|supermarket|stadium|playground
+v2|Something you buy to remember a place is a ___.|souvenir|suitcase|seatbelt|station
+f1|"Have a good trip!" "___"|Thank you, I will!|You're welcome.|It was nice.|The same one.
+f2|At the airport: "Window or aisle?" "___"|A window seat, please.|It's closed.|Two bags.|Gate five.
+f2|"How far is the castle?" "___"|About two kilometres.|Since yesterday.|Ten riyals.|Twice a day.
+r2|"We planned to sail to the island, but the wind was too strong, so we explored the old market instead." What did they do?|They visited the market.|They sailed to the island.|They stayed in the hotel.|They went swimming.
+r2|"Ibn Battuta left home at the age of 21 and travelled for almost thirty years." What is true about him?|He travelled for a long time.|He left home at thirty.|He never travelled.|He travelled for 21 years.
+r1|"Flight QR12 to Istanbul is now boarding at gate 7." Where should the passengers go?|to gate 7|to gate 12|to the taxi|to the hotel
+w|passport=جواز سفر;suitcase=حقيبة سفر;museum=متحف;tourist=سائح;map=خريطة;hotel=فندق;flight=رحلة جوية;arrive=يصل;leave=يغادر;ancient=قديم جدًا;castle=قلعة;boat=قارب
+o|We stayed in a small hotel;I was sleeping when you called/When you called I was sleeping;They are going to visit Jordan;My suitcase is as heavy as yours;How long did the trip take;The man who helped us was kind;It is the most beautiful city;She took many photos there
+= 6 1 A2 Technology and communication
+g2 perf|I have ___ my homework. Can I play now?|finished|finish|finishing|finishes
+g2 perf|She ___ never used a computer.|has|have|is|had been
+g2 perf_ever|Have you ___ ridden a horse?|ever|never|yet|ago
+g3 perf_past|I ___ this film last week.|saw|have seen|see|seen
+g3 perf_yet|They haven't arrived ___.|yet|already|just|ever
+g2 perf_just|"Where is Dad?" "He has ___ left."|just|yet|ago|last
+g2 will|In the future, robots ___ do many jobs.|will|are|have|going
+g2 may|Take a jacket. It ___ be cold later.|might|must to|can to|does
+g2 have_to|You ___ have to pay. It's free.|don't|mustn't|aren't|not
+g3 mustnt|You ___ use your phone in the exam. It is not allowed.|mustn't|don't have to|needn't|might
+g2 ger|Are you interested in ___ games?|making|make|to make|made
+g2 inf|We use a mouse ___ on things on the screen.|to click|click|for click|clicking to
+g3 cond1|If you press this button, the computer ___.|will start|started|would start|starting
+g2 conj|The phone is old, ___ it works well.|but|so|because|or
+v1|You type words on a ___.|keyboard|screen|speaker|printer
+v2|You need a secret ___ to open your account.|password|passport|message|address book
+v1|A computer you can carry easily is a ___.|laptop|server|calculator|radio
+v2|To copy a file from the internet to your computer is to ___ it.|download|delete|print|lock
+v2|To remove a photo from your phone is to ___ it.|delete|save|share|send
+v2|The machine that puts your page on paper is a ___.|printer|scanner screen|keyboard|camera
+v1|My phone has no power. I must ___ the battery.|charge|change channels on|download|click
+v2|Before the internet, people sent news in ___.|letters|emails|video calls|apps
+v2|A person who creates new machines is an ___.|inventor|actor|athlete|editor
+v2|Never share your personal ___ with strangers online.|information|weather|homework time|language
+f1|On the phone: "Can I speak to Khalid, please?" "___"|Just a moment, please.|I'm Khalid's phone.|Yes, you speak.|He is twelve.
+f2|"My computer isn't working." "___"|Have you tried turning it off and on?|Congratulations!|I'd like a computer.|You're welcome.
+f2|"Could you help me, please?" "___"|Sure, what do you need?|No, I am.|Yes, I could help you yesterday.|That's my help.
+r2|"Alexander Graham Bell made the first phone call in 1876. He called his assistant in the next room." Who did Bell call?|his assistant|his teacher|his brother|the police
+r2|"Strong passwords are long and have letters, numbers and symbols. Don't use your name." Which password is the strongest?|K7!moon_42sand|sara|12345|password
+r3|"Video calls are cheap and fast, but my grandfather still prefers letters because he can keep them." Why does he like letters?|He can keep them.|They are faster.|They are cheaper.|He has no family.
+w|computer=حاسوب;screen=شاشة;keyboard=لوحة مفاتيح;message=رسالة;password=كلمة مرور;download=يحمّل;delete=يحذف;robot=روبوت;future=مستقبل;battery=بطارية;information=معلومات;machine=آلة
+o|I have just finished my homework;She has never seen snow;Have you ever ridden a horse;Robots will do many jobs;You mustn't use your phone here;It might rain this afternoon/This afternoon it might rain;They haven't arrived yet;The phone is old but useful
+= 6 2 A2 Our planet
+g2 cond0|If you heat ice, it ___.|melts|melted|will melting|melt
+g2 cond1|If we plant trees, the air ___ cleaner.|will be|was|is being|were
+g3 cond1|We will miss the bus if we ___ hurry.|don't|won't|didn't|aren't
+g2 pass_pres|Paper ___ made from trees.|is|are|does|has
+g2 pass_pres|These bottles ___ recycled every week.|are|is|have|do
+g3 pass_past|The park ___ cleaned by students last Friday.|was|is|were|did
+g2 rel|A dictionary is a book ___ explains words.|which|who|where|when
+g2 rel|That is the beach ___ we found the turtle.|where|which|who|what
+g2 too|The water is ___ dirty to drink.|too|enough|very much|so much
+g3 enough|He isn't old ___ to drive.|enough|too|very|much
+g2 howmuch|We use too ___ plastic bags.|many|much|little|few of
+g2 used_to|People ___ to wash clothes by hand.|used|use|were|did
+g2 ought|We ___ turn off the lights when we leave.|should|shouldn't|mustn't|couldn't
+g3 tag|It's a beautiful planet, ___?|isn't it|is it|doesn't it|aren't they
+v1|Putting old paper and glass to new use is called ___.|recycling|cooking|polluting|farming
+v2|Dirty air and dirty water are examples of ___.|pollution|recycling|nature|energy
+v1|Animals that no longer exist, like dinosaurs, are ___.|extinct|wild|tame|alive
+v2|The sun and the wind can give us clean ___.|energy|rubbish|traffic|noise
+v1|A very dry place with little rain is a ___.|desert|jungle|lake|valley of ice
+v2|The place where an animal lives in nature is its ___.|habitat|hobby|habit|hotel
+v1|Put your ___ in the bin.|rubbish|shoes|dinner plate|umbrella
+v2|The Earth is one of the ___ around the sun.|planets|stars|moons|rockets
+v2|When you use less water, you ___ water.|save|waste|lose|spill
+v2|When a river has too much water and covers the land, there is a ___.|flood|fire|drought|storm of sand
+f1|"Let's start a recycling club." "___"|That's a great idea.|I'm recycling yesterday.|Never mind it.|It was a club.
+f2|"Why don't we walk instead of driving?" "___"|Good idea. It's not far.|Because I don't.|I drive a car tomorrow.|It's a road.
+f2|"I don't think zoos are good for animals." "___"|I see your point, but I don't agree.|I'm a zoo.|Yes, you do.|They're animals.
+r2|"Turtles often eat plastic bags because the bags look like jellyfish." Why do turtles eat plastic?|They think it is food.|They like the colour.|People feed them.|They are bored.
+r2|"A shower of five minutes uses about 45 litres of water. A bath uses around 80." Which saves water?|a short shower|a bath|both the same|neither
+r3|"Our school stopped selling plastic bottles last year. Now every student brings a steel one, and we throw away half as much." What was the result?|There is less rubbish.|Students drink less.|Bottles are cheaper.|The school sells steel.
+w|environment=بيئة;pollution=تلوث;recycle=يعيد التدوير;energy=طاقة;planet=كوكب;desert=صحراء;rubbish=نفايات;protect=يحمي;save=يوفّر;plant=يزرع;ocean=محيط;wild=برّي
+o|Paper is made from trees;If you heat ice it melts/It melts if you heat ice;The water is too dirty to drink;We should turn off the lights;People used to wash clothes by hand;He isn't old enough to drive;The park was cleaned by students;This is the beach where we found the turtle

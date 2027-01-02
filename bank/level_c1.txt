@@ -1,0 +1,66 @@
+= 13 1 C1 Precision and style
+g2 inversion|Little ___ that his life was about to change.|did he know|he knew|he did know|knew he
+g2 cond_alt|___ it not been for the nurse, he would have died.|Had|If|Should|Were
+g3 cond_alt|___ the talks to fail, the strike would resume.|Were|Had|If|Should be
+g2 subj|She demanded that the article ___ withdrawn.|be|was being|would|being
+g3 cleft_all|All I ___ was ask a simple question.|did|do|had|made
+g2 modal_idiom|You may as ___ tell her the truth; she'll find out anyway.|well|good|much|soon
+g3 modal_idiom|I can't help ___ that we have missed something.|feeling|feel|to feel|but to feeling
+g2 nom|The ___ with which she solved it astonished us.|ease|easy|easily|easiness of
+g2 conj_formal|The law was passed, ___ with little enthusiasm.|albeit|despite|although of|however
+g3 conj_formal|He is a fine scholar, ___ he lacks patience with beginners.|though|despite|albeit of|in spite
+g2 ellipsis|She asked me to help, but I didn't have time ___.|to|to do|for|it
+g3 compl_adj|The problem is ___ complex a matter to settle by email.|too|so|such|very
+g2 fixed_be|The project is ___ to succeed; everything is in place.|bound|tied|obliged by|forced of
+g3 fixed_be|The minister was on the ___ of resigning when the news broke.|verge|edge line|border of|limit
+g2 part_clause|The talks ended, neither side ___ to compromise.|willing|was willing|were willing|being will
+v2|A statement that is unclear because it has two meanings is ___.|ambiguous|ambitious|ambient|amicable
+v2|To make a bad situation worse is to ___ it.|exacerbate|alleviate|accelerate into|abbreviate
+v3|A ___ remark is made without thinking carefully.|flippant|deliberate|measured|solemn
+v3|Something that lasts only a very short time is ___.|ephemeral|perennial|eternal|chronic
+v2|To say officially that something is not true is to ___ it.|refute|relate|refuel|retain
+v3|Someone who pays great attention to detail is ___.|meticulous|negligent|gregarious|impulsive
+v2|A "tentative" plan is ___.|not yet certain|very detailed|secret|already finished
+v3|The collocation: to ___ a compromise.|reach|arrive|win at|do
+v3|The collocation: a ___ contrast.|stark|hard line|heavy|strict
+f3|You soften criticism: "___"|It might have been clearer with fewer figures.|It was a total mess.|Your figures are awful.|You can't count.
+f3|"I take your point, but..." The speaker is about to ___.|disagree politely|leave the room|agree completely|ask for directions
+r3|"The report is long on ambition and short on detail." The report ___.|lacks specifics|is very brief|is full of facts|has no aims
+r3|"She is nothing if not punctual." The speaker means that she ___.|is always on time|is never on time|is nothing special|used to be late
+r3|"His apology was conspicuous by its absence." He ___.|did not apologise|apologised loudly|apologised twice|was absent from school
+r3|"The concession, though hailed as historic, commits nobody to anything." The writer finds the concession ___.|empty|generous|illegal|brave
+w|ambiguous=ملتبس;meticulous=شديد الدقة;refute=يدحض;tentative=مبدئي;compromise=تسوية;exacerbate=يفاقم;ephemeral=زائل;punctual=دقيق في المواعيد;stark=صارخ;concession=تنازل;scholar=باحث متمكّن;reluctant=متردد
+o|Little did he know what awaited him;She demanded that it be withdrawn;All I did was ask a question;The project is bound to succeed;You may as well tell her;He was on the verge of resigning;Had I known I would have come/I would have come had I known;I can't help feeling sorry
+= 13 2 C1 Debate, work and nuance
+g2 inversion|Not for one moment ___ that she was lying.|did I suspect|I suspected|I did suspect|suspected I
+g3 inversion|Such ___ that the theatre had to add extra dates.|was the demand|the demand was|demand it was|did the demand
+g2 perf_inf|The thieves are believed ___ through the roof.|to have entered|to entering|having entered|entered
+g3 perf_ger|He was accused of ___ the figures the previous year.|having altered|to have altered|alter|have altered
+g2 modal_past|She needn't have worried: in the end, she ___.|passed|has passed by|would pass|passes
+g3 past_wish|If only I ___ to my doctor when I had the chance!|had listened|listened up|have listened|would listen
+g2 rel_formal|The firm, ___ the founders are still directors, is being sold.|of which|whose|which|of that
+g3 rel_what|___ matters is not what you say but how you say it.|What|That|Which|Whatever it
+g2 prep_formal|___ behalf of the whole team, I would like to thank you.|On|In|At|By
+g3 prep_formal|The decision was made with a ___ to cutting costs.|view|sight|look|point
+g2 comp_formal|The sequel is nowhere ___ as good as the original.|near|close|far|next
+g3 comp_formal|He is not so much a teacher ___ an entertainer.|as|than|like|but of
+g2 art|___ rich are not always happy.|The|A|Some of|Any
+g2 discourse|___ to popular belief, bats are not blind.|Contrary|Opposite|Despite|Against
+g3 discourse|The plan is risky. ___, doing nothing is riskier still.|Then again|In addition of|As such of|Likewise
+v2|A person who is "outspoken" ___.|says what they think openly|talks outdoors|rarely speaks|speaks many languages
+v3|To "play down" a problem is to ___.|make it seem less serious|solve it with a game|make it worse|explain it in full
+v2|A "viable" solution is one that ___.|can work|is impossible|is very old|nobody wants
+v3|Work that is "tedious" is ___.|long and dull|quick and exciting|dangerous|highly paid
+v3|The opposite of "lenient" is ___.|strict|mild|merciful|gentle
+v2|To "jump to conclusions" is to ___.|decide before you have the facts|finish a speech quickly|do exercise|end a meeting
+v3|The collocation: to ___ a blind eye to something.|turn|close|give|make
+v3|The collocation: ___ evidence.|compelling|compulsory|competing in|compact
+v2|If a rule is "obsolete", it is ___.|no longer used|very strict|brand new|often broken
+f3|You buy time to think: "___"|That's an interesting question. Let me think.|No comment from you.|Ask someone else now.|Time is money, sir.
+f3|"Correct me if I'm wrong, but..." The speaker is being ___.|careful and polite|rude|completely certain|sarcastic about you
+r3|"The committee thanked him warmly, in the manner of people relieved to see him go." The committee was probably ___.|glad that he was leaving|sad to lose him|planning to promote him|angry with each other
+r3|"There is no shortage of advice for parents; what is scarce is evidence." The writer thinks that most advice ___.|is not supported by research|is hard to find|comes from parents|is scientific
+r3|"To call the service slow would be to flatter it." The service was ___.|extremely slow|flattering|quite fast|acceptable
+r3|"She stopped short of blaming the minister." She ___.|did not blame the minister|blamed the minister|met the minister|stopped the minister's car
+w|outspoken=صريح;viable=قابل للتطبيق;tedious=ممل;lenient=متساهل;obsolete=عفا عليه الزمن;compelling=مقنع جدًا;contrary=مخالف;founder=مؤسس;blame=يلوم;relieved=مرتاح البال;demand=طلب;nuance=فارق دقيق
+o|Contrary to popular belief bats can see;If only I had listened to her;The sequel is nowhere near as good;He is not so much rude as shy;On behalf of everyone I thank you/I thank you on behalf of everyone;What matters is how you say it;Such was the demand that tickets ran out;They are believed to have escaped

@@ -1,0 +1,156 @@
+# rule keys | Arabic | English
+be|نقول: I am، ونقول he/she/it is، ونقول you/we/they are.|I am; he, she, it is; you, we, they are.
+be_neg|إذا لم يكن الشيء كذا فهو العكس: not hot = cold.|If something is not hot, it is cold: use "is" for what is true.
+a_an|نستعمل an قبل صوت متحرك (an egg)، وa قبل صوت ساكن (a pencil). المهن أيضًا تأخذ a أو an.|Use "an" before a vowel sound (an egg) and "a" before a consonant sound. Jobs take a/an too.
+this|this للمفرد القريب، وthese للجمع القريب.|"This" is for one thing near you; "these" is for more than one.
+these|these للجمع القريب: These are my shoes.|"These" is for more than one thing near you.
+wh|What للأشياء، Who للأشخاص، Where للمكان، How old للعمر، How long للمدة.|What = thing, Who = person, Where = place, How old = age, How long = time.
+pron|he للمذكر، she للمؤنث، it للشيء أو الحيوان، they للجمع.|He = a boy or man, she = a girl or woman, it = a thing, they = more than one.
+obj|بعد الفعل أو حرف الجر نستعمل me, him, her, us, them.|After a verb or preposition use me, him, her, us, them.
+my|my لي، your لك، his له، her لها، our لنا، their لهم.|I → my, you → your, he → his, she → her, we → our, they → their.
+his_her|his لما يملكه المذكر، وher لما تملكه المؤنثة، مهما كان الشيء المملوك.|"His" for a boy or man, "her" for a girl or woman. It depends on the owner.
+poss_s|نضيف 's إلى اسم صاحب الشيء: Sara's bag.|Add 's to the owner's name: Sara's bag.
+poss_pron|mine, yours, his, hers, theirs تأتي وحدها دون اسم بعدها.|Mine, yours, hers, ours and theirs stand alone, with no noun after them.
+plural|نضيف s للجمع غالبًا: pen، pens.|Add -s to make most nouns plural: pen, pens.
+plural_ir|جمع شاذ يُحفظ: man/men، foot/feet، child/children.|Irregular plurals: man/men, foot/feet, child/children.
+imper|للأمر والنصيحة نبدأ بالفعل المجرد: Open your books.|For instructions start with the base verb: Open your books.
+have,have_to|I/you/we/they have، وhe/she/it has. ومعنى have to: يجب. النفي don't have to: ليس ضروريًا.|I, you, we, they have; he, she, it has. "Have to" = it is necessary; "don't have to" = it is not necessary.
+prep_place|in داخل، on فوق السطح، under تحت، opposite مقابل، between بين.|In = inside, on = on top of, under = below, opposite = across from, between = in the middle.
+prep_time|at للساعة وmidnight، وon للأيام، وin للشهور والفصول وفترات اليوم.|At + clock time, on + day, in + month, season or part of the day.
+prep_move|under من تحت، over من فوق، through من خلال، across من جهة إلى أخرى.|Under = below, over = above, through = from one end to the other, across = to the other side.
+can|بعد can وcan't يأتي الفعل المجرد دون s أو to.|After can / can't use the base verb: can sing.
+pres_i|مع I/you/we/they نستعمل الفعل المجرد في المضارع البسيط.|With I, you, we, they the present simple verb has no -s.
+pres_s|مع he/she/it نضيف s أو es للفعل: drinks، goes، flies.|With he, she, it add -s or -es: drinks, goes, flies.
+like|النفي: I don't like، He doesn't like. وبعد doesn't يعود الفعل مجردًا.|I don't like; he doesn't like. After doesn't the verb has no -s.
+do_q|سؤال المضارع: Do مع I/you/we/they، وDoes مع he/she/it، ثم الفعل المجرد.|Questions: Do + I/you/we/they, Does + he/she/it, then the base verb.
+do_neg|نفي المضارع: don't مع الجمع وI، وdoesn't مع he/she/it، ثم الفعل المجرد.|Negatives: don't with I/you/we/they, doesn't with he/she/it, then the base verb.
+freq|ظروف التكرار (always, never) تأتي بعد be وقبل الفعل الأساسي. والعادات تأخذ المضارع البسيط.|Always and never come after "be" but before other verbs. Habits take the present simple.
+cont|لما يحدث الآن: am/is/are مع فعل ينتهي بـ ing.|For now: am / is / are + verb-ing.
+cont_vs|ما يحدث الآن يأخذ am/is/are + ing، والعادة تأخذ المضارع البسيط.|Happening now: am/is/are + -ing. Habit: present simple.
+there|There is للمفرد، وThere are للجمع.|There is + one thing; there are + more than one.
+there_past|في الماضي: There was للمفرد، وThere were للجمع.|In the past: there was + one, there were + more than one.
+some,some_any|some في الجملة المثبتة، وany في النفي والسؤال غالبًا.|Use "some" in positive sentences and "any" in negatives and most questions.
+howmany,howmuch|many مع ما يُعد (pencils)، وmuch مع ما لا يُعد (sugar).|Many + things you can count; much + things you can't count.
+quant|a few وfew لما يُعد، وa little وlittle لما لا يُعد، وa lot of لكليهما. ودون a يكون المعنى «قليل لا يكفي».|(A) few + countable, (a) little + uncountable, a lot of + both. Without "a" it means "not enough".
+quant_all|information لا يُعد، فنقول some of. أما several وmany وfew فلما يُعد فقط.|"Information" is uncountable: use some of. Several, many and few need countable nouns.
+quant_formal|a great deal of لما لا يُعد، وa great number of لما يُعد. وthe majority of مع الجمع تأخذ فعل جمع.|A great deal of + uncountable; a great number of + countable. The majority of + plural noun takes a plural verb.
+must,should,ought|should للنصيحة بعمل شيء، وshouldn't للنصيحة بتركه، وبعدهما الفعل المجرد.|Should = it's a good idea; shouldn't = it's a bad idea. Then the base verb.
+mustnt|mustn't تعني ممنوع، أما don't have to فتعني ليس ضروريًا.|Mustn't = it is not allowed. Don't have to = it is not necessary.
+may|might تعني ربما، وبعدها الفعل المجرد دون to.|Might = perhaps. It is followed by the base verb without "to".
+past_be|ماضي be: was مع I/he/she/it، وwere مع you/we/they.|Past of "be": I, he, she, it was; you, we, they were.
+past_reg|الماضي المنتظم: نضيف ed. الكلمات yesterday وlast وago تدل على الماضي.|Regular past: add -ed. Yesterday, last and ago tell you it is past.
+past_ir|فعل شاذ يُحفظ ماضيه: go/went، see/saw، buy/bought، take/took، leave/left.|Irregular past forms: go/went, see/saw, buy/bought, take/took, leave/left.
+past_neg|نفي الماضي: didn't ثم الفعل المجرد.|Past negative: didn't + base verb.
+past_q|سؤال الماضي: Did ثم الفاعل ثم الفعل المجرد. والجواب القصير بـ did.|Past question: Did + subject + base verb. Short answer: Yes, she did.
+past_cont|ماضٍ مستمر: was/were + ing، لحدث كان جاريًا حين وقع حدث آخر قصير بالماضي البسيط.|Was/were + -ing for an action in progress when a shorter past simple action happened.
+going_to|للنية أو لما نراه سيحدث: am/is/are going to ثم الفعل المجرد.|Plans and things we can see coming: am/is/are going to + base verb.
+will|will لقرار اللحظة وللتوقع، وبعدها الفعل المجرد.|Will + base verb for a decision made now or a prediction.
+will_pred|might تعني ربما يحدث في المستقبل، وبعدها الفعل المجرد.|Might + base verb = it is possible in the future.
+comp|للمقارنة بين اثنين: صفة قصيرة + er (bigger)، أو more مع الصفة الطويلة. وgood تصبح better.|Comparing two: short adjective + -er, or more + long adjective. Good → better.
+sup|للأعلى بين الكل: the + صفة قصيرة + est، أو the most مع الطويلة. وgood تصبح the best.|The top one: the + short adjective + -est, or the most + long adjective. Good → the best.
+comp_as|للتساوي: as + الصفة كما هي + as. والنفي not as ... as.|Equal: as + plain adjective + as. Not equal: not as ... as.
+comp_mod|نقوّي المقارنة بـ much أو far أو considerably، لا بـ very.|Strengthen a comparative with much, far or considerably, never with "very".
+comp_formal|تراكيب ثابتة: nowhere near as ... as أي أقل بكثير، وnot so much A as B أي B أدق من A.|Fixed patterns: nowhere near as ... as; not so much A as B.
+double_comp|كلما ... كلما: the + مقارنة، the + مقارنة.|The + comparative, the + comparative: the sooner, the better.
+sup_mod|نقوّي صيغة التفضيل بـ by far.|Strengthen a superlative with "by far".
+conj|so للنتيجة، because للسبب، but للتناقض، or للاختيار.|So = result, because = reason, but = contrast, or = choice.
+adv,adv_degree|الظرف يصف الفعل وغالبًا ينتهي بـ ly. وشذّ عن ذلك good/well وfast. وللصفات المطلقة مثل impossible نستعمل almost لا very.|Adverbs describe verbs: usually -ly, but good → well and fast → fast. With extreme adjectives say almost, not very.
+ger|بعد enjoy وmind وكل حرف جر (in, for, of) يأتي الفعل مع ing.|After enjoy, mind and every preposition use verb + -ing.
+inf|بعد want وask وللتعبير عن الغرض نستعمل to + الفعل المجرد.|After want and ask somebody, and to show purpose, use to + base verb.
+inf_adj|بعد It's + صفة نستعمل to + الفعل المجرد.|It's + adjective + to + base verb.
+ger_inf|يتغير المعنى: remember/stop to do أي ليفعل، وremember/stop/try doing أي الفعل نفسه.|The meaning changes: remember/stop to do = in order to do it; remember/stop/try doing = the action itself.
+rel|who للأشخاص، which للأشياء، where للأماكن، whose للملكية.|Who = people, which = things, where = places, whose = belonging to.
+rel_def|بعد حرف الجر نستعمل which للأشياء. وبين الفاصلتين نستعمل who للأشخاص ولا يصح that.|After a preposition use which. Between commas use who or which, never "that".
+rel_whom|بعد حرف الجر نستعمل whom للأشخاص: two of whom.|After a preposition use whom for people: two of whom.
+rel_sent|which بعد الفاصلة قد تعود على الجملة كلها.|", which" can refer to the whole sentence before it.
+rel_prep|الأسلوب الرسمي يضع حرف الجر قبل which: the speed at which.|Formal style puts the preposition before which: the speed at which.
+rel_formal|of which تعني الملكية للأشياء في الأسلوب الرسمي.|"Of which" shows belonging for things in formal style.
+rel_what,cleft,cleft_all|What تعني «الشيء الذي». وللتأكيد نقول: What I need is...، أو It was X who...، أو All I did was...|What = the thing that. For emphasis: What I need is..., It was X who..., All I did was...
+rel_reduced,part_clause|نختصر الجملة الموصولة: ing للمعنى الفاعل (standing)، والتصريف الثالث للمعنى المجهول (built, lost, seen).|Shortened clauses: -ing when the noun does it (standing), past participle when it is done to it (built, lost, seen).
+part|نبدأ بالتصريف الثالث للمجهول (Frightened by)، وبـ Having + التصريف الثالث لحدث سبق.|Past participle for passive meaning (Frightened by); Having + past participle for an earlier action.
+perf|المضارع التام: have/has + التصريف الثالث، لتجربة أو نتيجة مستمرة إلى الآن.|Present perfect: have/has + past participle, for experience or a result now.
+perf_ever|ever في السؤال تعني «في أي وقت في حياتك».|"Ever" in a question means "at any time in your life".
+perf_past|مع وقت محدد مثل last week أو ago أو when نستعمل الماضي البسيط لا المضارع التام.|With a finished time (last week, ago, when?) use the past simple, not the present perfect.
+perf_yet|yet في آخر النفي والسؤال، وalready في الإثبات.|"Yet" ends negatives and questions; "already" goes in positive sentences.
+perf_just|have/has just + التصريف الثالث: قبل لحظات.|Have/has just + past participle = a moment ago.
+perf_since|since مع نقطة البداية (since 2019)، وfor مع المدة (for ten years).|Since + starting point; for + length of time.
+perf_cont|have/has been + ing لعمل بدأ في الماضي واستمر إلى الآن أو ظهر أثره.|Have/has been + -ing: started in the past and continues, or its effect shows now.
+past_perf|had + التصريف الثالث للحدث الذي وقع قبل حدث آخر في الماضي.|Had + past participle for the earlier of two past events.
+past_perf_cont|had been + ing لعمل استمر مدة قبل لحظة في الماضي.|Had been + -ing for something that went on before a past moment.
+perf_fut|will have + التصريف الثالث لما سيكتمل قبل وقت في المستقبل (by ...).|Will have + past participle: finished before a future time (by ...).
+perf_fut_cont|will have been + ing مع by وfor: مدة ستكتمل في وقت قادم.|Will have been + -ing: how long something will have lasted by a future time.
+perf_inf,perf_ger|have + التصريف الثالث للدلالة على حدث سابق: to have entered، having altered.|"Have" + past participle shows an earlier action: to have entered, having altered.
+fut_cont|will be + ing لعمل سيكون جاريًا في وقت محدد في المستقبل.|Will be + -ing: in progress at a future moment.
+fut_to|is/are to + الفعل المجرد لخبر رسمي عن موعد مقرر.|Is/are to + base verb for official plans.
+future_past|was going to تعني خطة في الماضي لم تتم.|Was going to = a past plan that didn't happen.
+pres_fut|المضارع البسيط للمواعيد الثابتة مثل القطارات، حتى لو كانت غدًا.|Present simple for timetables, even about tomorrow.
+pres_cont_fut|المضارع المستمر لموعد شخصي متفق عليه في المستقبل.|Present continuous for an arranged future plan.
+cond0|حقيقة دائمة: If + مضارع، ثم مضارع.|Facts: If + present, present.
+cond1|شرط ممكن: If + مضارع، ثم will + الفعل. لا نضع will بعد if.|Real future: If + present, will + verb. No "will" straight after "if".
+cond2|شرط خيالي الآن: If + ماضٍ، ثم would أو could + الفعل.|Imaginary now: If + past, would/could + verb.
+cond3|شرط عن ماضٍ لم يحدث: If + had + التصريف الثالث، ثم would have + التصريف الثالث.|Imaginary past: If + had + participle, would have + participle.
+cond_mix|شرط مختلط: يربط سببًا ونتيجة في زمنين مختلفين (ماضٍ مع حاضر).|Mixed conditional: the cause and the result are at different times.
+cond_unless,conj_unless|unless تعني إذا لم، وuntil تعني حتى يحدث.|Unless = if not; until = up to the time when.
+cond_alt|في الأسلوب الرسمي نحذف if ونقدّم Had أو Were أو Should.|Formal style drops "if" and starts with Had, Were or Should.
+cond_but|But for تعني لولا، وبعدها اسم.|But for + noun = if it had not been for.
+cond_suppose|Supposing تعني لنفترض أن.|Supposing = imagine that.
+conj_provided|provided that تعني بشرط أن.|Provided that = only if.
+conj_case|in case تعني تحسّبًا لاحتمال حدوث شيء.|In case = because something might happen.
+conj_although,conj_even|although وeven though تعنيان «مع أن»، وبعدهما جملة كاملة.|Although / even though + a full clause.
+conj_despite|despite بعدها اسم أو ing، لا جملة كاملة.|Despite + noun or -ing, not a full clause.
+conj_however|However تبدأ جملة جديدة للتناقض وبعدها فاصلة.|However, starts a new contrasting sentence and takes a comma.
+conj_so_that,purpose|so that بعدها جملة، وin order to وto بعدهما فعل مجرد.|So that + clause; in order to / to + base verb.
+conj_due|due to بعدها اسم، وbecause بعدها جملة.|Due to + noun; because + clause.
+conj_whereas|whereas تقارن بين أمرين مختلفين.|Whereas compares two different facts.
+conj_formal|therefore نتيجة، وbesides + ing إضافة، وalbeit «وإن كان» وبعدها عبارة، وthough بعدها جملة.|Therefore = result; besides + -ing = also; albeit + phrase; though + clause.
+discourse|Contrary to أي على عكس، وThen again أي لكن من ناحية أخرى.|Contrary to = the opposite of; then again = but on the other hand.
+pass_pres,pass_past,pass_fut|المجهول: be في الزمن المناسب + التصريف الثالث، لأن الشيء لا يفعل بل يُفعل به.|Passive: be (in the right tense) + past participle, because the subject receives the action.
+pass_perf|المجهول التام: have/has been + التصريف الثالث.|Perfect passive: have/has been + past participle.
+pass_mod|المجهول مع must وcan: الفعل المساعد + be + التصريف الثالث.|Modal passive: must/can + be + past participle.
+pass_cont|المجهول المستمر: is/are being + التصريف الثالث.|Continuous passive: is/are being + past participle.
+pass_ger|بعد like وresent يأتي being + التصريف الثالث للمجهول.|After like or resent use being + past participle for the passive.
+pass_rep|لنقل كلام عام: It is reported that...، أو He is said to have...|Reporting passive: It is reported that..., He is said to have...
+rep_say,rep_past_perf,rep_would|في الكلام المنقول نرجع الزمن خطوة: am → was، وsent → had sent، وwill → would.|Reported speech moves one tense back: am → was, sent → had sent, will → would.
+rep_tell|tell يأتي بعدها الشخص: told me. وsay لا تأخذ الشخص مباشرة.|Tell + person (told me); say has no person straight after it.
+rep_ask|السؤال المنقول يُرتّب كجملة عادية دون do أو did.|Reported questions use normal word order, without do or did.
+rep_cmd|الأمر المنقول: tell + شخص + to أو not to + الفعل.|Reported commands: tell + person + (not) to + verb.
+rep_verb|deny + ing، وaccuse someone of + ing، وinsist on + ing.|Deny + -ing; accuse somebody of + -ing; insist on + -ing.
+quest_ind|السؤال غير المباشر يُرتّب كجملة عادية: where the lab is.|Indirect questions use normal word order: where the lab is.
+tag|السؤال الذيلي يعكس الجملة: مثبتة تصبح منفية، وبالفعل المساعد نفسه.|A question tag uses the same helping verb with the opposite sign.
+used_to,past_hab|used to أو would + الفعل المجرد لعادة في الماضي انتهت.|Used to / would + base verb for a past habit.
+get_used|get used to بعدها ing، لأن to هنا حرف جر.|Get used to + -ing, because "to" is a preposition here.
+be_able|قدرة انتهت بنجاح في موقف واحد: was able to.|Was able to = managed to do it on one occasion.
+modal_ded|must أي أكيد نعم، وcan't أي أكيد لا، بناءً على دليل.|Must = I'm sure it is; can't = I'm sure it isn't.
+modal_ded_past|might have + التصريف الثالث: ربما حدث ذلك.|Might have + past participle = perhaps it happened.
+modal_past|should have أي كان ينبغي، وcan't have أي مستحيل أنه، وmust have أي لا بد أنه، وneedn't have أي لم يكن ضروريًا.|Should have = it was right but didn't happen; can't have = impossible; must have = surely; needn't have = it wasn't necessary.
+modal_idiom|عبارات ثابتة: may as well أي لا بأس أن، وcan't help + ing أي لا يستطيع منع نفسه.|Fixed phrases: may as well + verb; can't help + -ing.
+had_better|had better + الفعل المجرد: نصيحة قوية فيها تحذير.|Had better + base verb: strong advice with a warning.
+would_rather|would rather + شخص + فعل ماضٍ: أفضّل لو أن غيري يفعل.|Would rather + person + past: what you want someone else to do.
+its_time|It's time we + فعل ماضٍ: حان الوقت وتأخرنا.|It's (high) time we + past verb: it should already be happening.
+as_if|as if + ماضٍ لشيء غير حقيقي.|As if + past for something unreal.
+wish,past_wish,wish_past|بعد wish وif only: ماضٍ للتمني الآن، وhad + التصريف الثالث للندم على الماضي. وregret بعدها ing.|After wish / if only: past for now, had + participle for the past. Regret + -ing.
+wish_would|wish + would للشكوى من تصرف غيرنا.|Wish + would to complain about what others do.
+too,enough|too قبل الصفة أي أكثر من اللازم، وenough بعد الصفة أي بما يكفي.|Too + adjective = more than is good; adjective + enough.
+so_such|so + صفة، وsuch a + صفة + اسم.|So + adjective; such a + adjective + noun.
+compl_adj|too + صفة + a + اسم + to: too complex a matter to settle.|Too + adjective + a + noun + to: too complex a matter to settle.
+both|both كلاهما، وneither ولا واحد منهما وفعلها مفرد غالبًا.|Both = the two; neither = not one of the two, usually with a singular verb.
+refl|herself وhimself وthemselves: الفاعل نفسه دون مساعدة.|Herself, himself, themselves: the subject alone did it.
+caus,caus_get|have something done: نجعل غيرنا يقوم به. وget someone to do: نقنعه أو نطلب منه.|Have something done = someone else does it for you. Get someone to do it.
+subj|بعد recommend وdemand وessential that يأتي الفعل المجرد مع كل الضمائر.|After recommend, demand and essential that, use the base verb for everyone.
+emph_do|نضيف did أو do قبل الفعل المجرد للتأكيد.|Add do / did before the base verb for emphasis.
+emph|However + صفة أي مهما كان: However difficult it is.|However + adjective = it doesn't matter how: however difficult it is.
+inversion|بعد Never, Rarely, Little, Only when, Not until, So وSuch في أول الجملة يتقدم الفعل المساعد على الفاعل. ومع No sooner نستعمل than.|When a sentence starts with never, rarely, little, only when, not until, so or such, the helping verb comes before the subject. No sooner ... than.
+ellipsis|نختصر دون تكرار: I hope not، وI didn't have time to.|Avoid repeating: I hope not; I didn't have time to.
+the,art|the لشيء وحيد أو معروف، وللأنهار (the Nile)، ومع صفة لفئة من الناس (the rich).|The + something unique or known, rivers (the Nile), and groups of people (the rich).
+art_zero|لا نضع the مع الأشياء بشكل عام (water)، ولا في go to prison بمعنى يُسجن.|No article for things in general (water) or in "go to prison".
+adj_ed|ing تصف ما يسبب الشعور (boring)، وed تصف من يشعر به (bored).|-ing describes the cause (boring); -ed describes the feeling (bored).
+adj_order|ترتيب الصفات: الرأي ثم الحجم ثم العمر ثم اللون ثم المادة.|Adjective order: opinion, size, age, colour, material.
+neg_prefix|كل كلمة لها بادئة نفي ثابتة تُحفظ: inconsistent.|Each word has its own negative prefix to learn: inconsistent.
+nom|هنا نحتاج إلى اسم لا فعل أو صفة: development، ease.|A noun is needed here, not a verb or adjective: development, ease.
+hedge|appear to وseem to تجعلان الحكم أقل قطعًا، ومع الجمع دون s.|Appear to / seem to make a claim more careful. Plural subject: no -s.
+phr|أفعال مركبة تُحفظ: look up يبحث عن كلمة، give up يترك عادة، put off يؤجل.|Phrasal verbs: look up = find a word, give up = stop, put off = delay.
+prefer|نقول prefer A to B.|Prefer A to B.
+prep_adj,dep_prep|صفة مع حرف جر ثابت: proud of، rich in، responsible for، based on.|Learn the adjective with its preposition: proud of, rich in, responsible for, based on.
+prep_verb|فعل مع حرف جر ثابت: remind of، depend on، prevent from.|Learn the verb with its preposition: remind of, depend on, prevent from.
+prep_formal|عبارات ثابتة: on behalf of أي نيابة عن، وwith a view to أي بهدف.|Fixed phrases: on behalf of, with a view to + -ing.
+fixed_be|عبارات ثابتة: be bound to أي سيحدث حتمًا، وon the verge of أي على وشك.|Fixed phrases: be bound to = certain to; on the verge of = about to.
