@@ -1,0 +1,60 @@
+# Only the clock. The encrypted file goes to private storage, never to GitHub.
+# A missing secret stops the job with a red failure before any copy starts: a green run always means a proven backup.
+# This repository is public, so the log shows no data.
+name: Daily encrypted backup
+on:
+  schedule:
+    - cron: "30 0 * * *"   # every day 00:30 UTC = 3:30 AM Doha
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency: daily-backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      empty:   # a throwaway database for the restore check, deleted when the job ends
+        image: postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          # GitHub prints this container's log, and a failed restore would write rows into it: log nothing
+          POSTGRES_INITDB_ARGS: "-c log_min_messages=panic -c log_min_error_statement=panic"
+        ports: ["127.0.0.1:5433:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: "pip install --require-hashes --only-binary :all: -r requirements-backup.txt"
+      - name: Check every secret before starting
+        run: python backup.py check
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
+          BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}
+          BACKUP_S3_REGION: ${{ secrets.BACKUP_S3_REGION }}
+          BACKUP_VERIFY_URL: postgresql://postgres@127.0.0.1:5433/postgres
+      - name: Install the PostgreSQL 18 tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+      - name: Back up, upload, download, restore and compare
+        run: PATH="/usr/lib/postgresql/18/bin:$PATH" python backup.py daily
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_KEY_ID: ${{ secrets.BACKUP_S3_KEY_ID }}
+          BACKUP_S3_SECRET: ${{ secrets.BACKUP_S3_SECRET }}
+          BACKUP_S3_REGION: ${{ secrets.BACKUP_S3_REGION }}
+          BACKUP_VERIFY_URL: postgresql://postgres@127.0.0.1:5433/postgres
