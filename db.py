@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 from datetime import date, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 
 import streamlit as st
 from sqlalchemy import (Boolean, Column, Date, DateTime, ForeignKey, Index, Integer, LargeBinary,
@@ -56,7 +57,8 @@ purchases = Table("test_purchases", meta,
     Column("curriculum", String(10)), Column("grade", Integer),
     Column("test_name", String(200)), Column("amount", Integer),
     Column("score", Integer, nullable=True), Column("total", Integer, nullable=True),
-    Column("created_at", DateTime, default=datetime.utcnow))
+    Column("created_at", DateTime, default=datetime.utcnow),
+    Column("mode", String(10)))           # live / sandbox / demo; empty = recorded before payments were told apart
 
 materials = Table("materials", meta,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -80,7 +82,8 @@ games = Table("games", meta,
 game_unlocks = Table("game_unlocks", meta,
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
     Column("game_id", Integer, ForeignKey("games.id", ondelete="CASCADE"), primary_key=True),
-    Column("amount", Integer), Column("created_at", DateTime, default=datetime.utcnow))
+    Column("amount", Integer), Column("created_at", DateTime, default=datetime.utcnow),
+    Column("mode", String(10)))
 
 live = Table("live_lessons", meta,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -96,7 +99,10 @@ orders = Table("orders", meta,
     Column("kind", String(10)), Column("item", Text),  # game / test / plan, JSON details
     Column("amount", Integer), Column("status", String(10), default="pending"),
     Column("payment_id", String(60)), Column("login_used", Boolean, default=False),
-    Column("created_at", DateTime, default=datetime.utcnow), Column("paid_at", DateTime))
+    Column("created_at", DateTime, default=datetime.utcnow), Column("paid_at", DateTime),
+    # status: pending / paid / canceled / failed / refunded / review (paid, but a person must look at it)
+    Column("mode", String(10)), Column("pay_url", Text), Column("checked_at", DateTime),
+    Column("delivered_at", DateTime), Column("note", String(200)))
 
 resets = Table("password_resets", meta,
     Column("email", String(200), primary_key=True),
@@ -104,7 +110,7 @@ resets = Table("password_resets", meta,
 
 subs = Table("subscriptions", meta,
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
-    Column("until", DateTime), Column("amount_total", Integer, default=0))
+    Column("until", DateTime), Column("amount_total", Integer, default=0), Column("mode", String(10)))
 
 reviews = Table("reviews", meta,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -127,7 +133,10 @@ attempts = Table("auth_attempts", meta,                            # for limitin
     Index("ix_auth_attempts_lookup", "kind", "key", "at"))
 
 # columns added after the first release: (table, column, SQL type)
-_NEW_COLS = [("users", "disabled", "BOOLEAN DEFAULT FALSE"), ("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
+_NEW_COLS = [("test_purchases", "mode", "VARCHAR(10)"), ("game_unlocks", "mode", "VARCHAR(10)"), ("subscriptions", "mode", "VARCHAR(10)"),
+             ("orders", "mode", "VARCHAR(10)"), ("orders", "pay_url", "TEXT"), ("orders", "checked_at", "TIMESTAMP"),
+             ("orders", "delivered_at", "TIMESTAMP"), ("orders", "note", "VARCHAR(200)"),
+             ("users", "disabled", "BOOLEAN DEFAULT FALSE"), ("games", "unit", "VARCHAR(120)"), ("users", "parent_email", "VARCHAR(200)"), ("users", "track", "VARCHAR(10)"), ("users", "grade", "INTEGER"), ("materials", "term", "INTEGER DEFAULT 1")]
 
 
 def _all_secrets():
@@ -202,7 +211,7 @@ def _migrate(eng):
     with eng.begin() as c:
         for t, col, typ in _NEW_COLS:
             if col not in {x["name"] for x in insp.get_columns(t)}:
-                c.execute(text(f"ALTER TABLE {t} ADD COLUMN {col} {typ}"))
+                c.execute(text(f"ALTER TABLE {t} ADD COLUMN {'IF NOT EXISTS ' if c.dialect.name == 'postgresql' else ''}{col} {typ}"))
 
 
 def _seed_rows():
@@ -532,10 +541,25 @@ def set_booking_status(bid, status):
 
 
 # ---------- test purchases ----------
+def _pay_mode():
+    import payments
+    return payments.mode()
+
+
+def _counts(col):
+    """Once real payments are on, what was "bought" in sandbox or demo mode stays on record but opens nothing."""
+    return or_(col.is_(None), col == "live") if _pay_mode() == "live" else text("1=1")
+
+
+def _add_purchase(c, uid, cur, grade, name, amount, mode):
+    return c.execute(insert(purchases).values(user_id=uid, curriculum=cur, grade=grade, test_name=name, amount=amount, mode=mode,
+                                              created_at=datetime.utcnow())).inserted_primary_key[0]
+
+
 def add_purchase(uid, cur, grade, name, amount):
+    """A test opened by the monthly plan (amount 0). Paid tests are delivered by settle_order."""
     with engine().begin() as c:
-        return c.execute(insert(purchases).values(user_id=uid, curriculum=cur, grade=grade, test_name=name,
-                                                  amount=amount, created_at=datetime.utcnow())).inserted_primary_key[0]
+        return _add_purchase(c, uid, cur, grade, name, amount, _pay_mode())
 
 
 def finish_purchase(pid, score, total):
@@ -543,14 +567,16 @@ def finish_purchase(pid, score, total):
         c.execute(update(purchases).where(purchases.c.id == pid).values(score=score, total=total))
 
 
-def purchase_stats():
+def sales_stats():
+    """Income counts real, confirmed payments only. Everything else is reported apart."""
     with engine().connect() as c:
-        n, s = c.execute(select(func.count(purchases.c.id), func.coalesce(func.sum(purchases.c.amount), 0))).first()
-        gn, gs = c.execute(select(func.count(), func.coalesce(func.sum(game_unlocks.c.amount), 0)).select_from(game_unlocks)).first()
-        pn, ps_ = c.execute(select(func.count(), func.coalesce(func.sum(orders.c.amount), 0)).select_from(orders)
-                            .where(orders.c.kind == "plan", orders.c.status == "paid")).first()
+        n, s = c.execute(select(func.count(), func.coalesce(func.sum(orders.c.amount), 0)).where(
+            orders.c.status == "paid", orders.c.mode == "live")).one()
+        trial = 0
+        for t, extra in ((purchases, purchases.c.amount > 0), (game_unlocks, text("1=1")), (subs, text("1=1"))):
+            trial += c.execute(select(func.count()).select_from(t).where(or_(t.c.mode.is_(None), t.c.mode != "live"), extra)).scalar()
         u = c.execute(select(func.count(users.c.id)).where(users.c.role == "student")).scalar()
-    return n + gn + pn, s + gs + ps_, u
+    return dict(sales=n, income=s, trial=trial, students=u)
 
 
 # ---------- materials ----------
@@ -628,7 +654,9 @@ def delete_game(gid):
     """Deletes a game nobody bought. A bought game is only hidden, so no purchase record is ever lost. True if deleted."""
     with engine().begin() as c:
         c.execute(select(games.c.id).where(games.c.id == gid).with_for_update())
-        if c.execute(select(game_unlocks.c.user_id).where(game_unlocks.c.game_id == gid)).first():
+        ordered = any(json.loads(i or "{}").get("gid") == gid for (i,) in c.execute(
+            select(orders.c.item).where(orders.c.kind == "game", orders.c.status.in_(("pending", "paid", "review")))))
+        if ordered or c.execute(select(game_unlocks.c.user_id).where(game_unlocks.c.game_id == gid)).first():
             c.execute(update(games).where(games.c.id == gid).values(active=False))
             return False
         c.execute(delete(games).where(games.c.id == gid))
@@ -637,13 +665,25 @@ def delete_game(gid):
 
 def unlocked_games(uid):
     with engine().connect() as c:
-        return {g for (g,) in c.execute(select(game_unlocks.c.game_id).where(game_unlocks.c.user_id == uid))}
+        return {g for (g,) in c.execute(select(game_unlocks.c.game_id).where(game_unlocks.c.user_id == uid, _counts(game_unlocks.c.mode)))}
 
 
-def unlock_game(uid, gid, amount):
+def unlock_game(uid, gid, amount, mode=None):
     with engine().begin() as c:
-        if not c.execute(select(game_unlocks.c.game_id).where(game_unlocks.c.user_id == uid, game_unlocks.c.game_id == gid)).first():
-            c.execute(insert(game_unlocks).values(user_id=uid, game_id=gid, amount=amount, created_at=datetime.utcnow()))
+        _unlock_game(c, uid, gid, amount, mode)
+
+
+def _unlock_game(c, uid, gid, amount, mode):
+    """False if the student already had it for real (a second payment for the same game)."""
+    mine = (game_unlocks.c.user_id == uid) & (game_unlocks.c.game_id == gid)
+    old = c.execute(select(game_unlocks.c.mode).where(mine)).first()
+    if not old:
+        c.execute(insert(game_unlocks).values(user_id=uid, game_id=gid, amount=amount, mode=mode, created_at=datetime.utcnow()))
+    elif mode == "live" and old[0] in ("sandbox", "demo"):
+        c.execute(update(game_unlocks).where(mine).values(amount=amount, mode=mode))
+    else:
+        return False
+    return True
 
 
 # ---------- live lessons ----------
@@ -666,44 +706,164 @@ def delete_live(lid):
         c.execute(delete(live).where(live.c.id == lid))
 
 
-# ---------- online payment orders ----------
-def add_order(user_id, kind, item, amount):
+# ---------- orders ----------
+def _order(r):
+    return dict(r, item=json.loads(r["item"] or "{}")) if r else None
+
+
+def _lock(c, name):
+    if c.dialect.name == "postgresql":
+        c.execute(select(func.pg_advisory_xact_lock(func.hashtext(name))))
+
+
+def _new_order(c, uid, kind, item, amount, mode, **more):
     txn = secrets.token_hex(16)
+    c.execute(insert(orders).values(txn=txn, user_id=uid, kind=kind, item=json.dumps(item, ensure_ascii=False, sort_keys=True), amount=amount,
+                                    mode=mode, status="pending", login_used=False, created_at=datetime.utcnow(), **more))
+    return _order(c.execute(select(orders).where(orders.c.txn == txn)).mappings().first())
+
+
+def begin_order(uid, kind, item, amount, mode):
+    """(order, is_new). An unfinished order for the same thing is returned instead of opening a second one."""
     with engine().begin() as c:
-        c.execute(insert(orders).values(txn=txn, user_id=user_id, kind=kind, item=json.dumps(item, ensure_ascii=False),
-                                        amount=amount, status="pending", login_used=False, created_at=datetime.utcnow()))
-    return txn
+        _lock(c, f"order:{uid}")
+        rows = c.execute(select(orders).where(orders.c.user_id == uid, orders.c.kind == kind, orders.c.status == "pending",
+                                              orders.c.mode == mode).order_by(orders.c.id.desc())).mappings()
+        for r in rows:
+            if json.loads(r["item"] or "{}") == item and r["amount"] == amount:
+                return _order(r), False
+        return _new_order(c, uid, kind, item, amount, mode), True
+
+
+def demo_order(uid, kind, item, amount):
+    """Trial mode: records and opens the item without money, marked "demo" so it never counts as a sale."""
+    with engine().begin() as c:
+        o = _new_order(c, uid, kind, item, amount, "demo")
+        _deliver(c, o)
+        now = datetime.utcnow()
+        c.execute(update(orders).where(orders.c.id == o["id"]).values(status="paid", paid_at=now, delivered_at=now))
+
+
+def set_order_payment(txn, payment_id, pay_url):
+    with engine().begin() as c:
+        c.execute(update(orders).where(orders.c.txn == txn).values(payment_id=payment_id, pay_url=pay_url))
+
+
+def fail_order(txn, note):
+    """Only for an order the gateway never gave a payment page for."""
+    with engine().begin() as c:
+        c.execute(update(orders).where(orders.c.txn == txn, orders.c.status == "pending", orders.c.payment_id.is_(None))
+                  .values(status="failed", note=note))
 
 
 def get_order(txn):
     with engine().connect() as c:
-        r = c.execute(select(orders).where(orders.c.txn == txn)).mappings().first()
-    if not r:
-        return None
-    o = dict(r)
-    o["item"] = json.loads(o["item"] or "{}")
-    return o
+        return _order(c.execute(select(orders).where(orders.c.txn == txn)).mappings().first())
 
 
-def mark_paid(txn, payment_id):
-    """Marks an order paid once; returns True only the first time."""
+def order_by_payment(payment_id):
+    with engine().connect() as c:
+        return _order(c.execute(select(orders).where(orders.c.payment_id == payment_id)).mappings().first())
+
+
+def my_orders(uid, limit=20):
+    with engine().connect() as c:
+        return [_order(r) for r in c.execute(select(orders).where(orders.c.user_id == uid).order_by(orders.c.id.desc()).limit(limit)).mappings()]
+
+
+def orders_to_check(mode, uid=None, wait=60, limit=5):
+    """Unfinished orders whose real state should be asked from the gateway again, least recently checked first."""
+    now = datetime.utcnow()
+    q = select(orders).where(orders.c.status == "pending", orders.c.mode == mode, orders.c.payment_id.is_not(None),
+                             orders.c.created_at > now - timedelta(days=30),
+                             or_(orders.c.checked_at.is_(None), orders.c.checked_at < now - timedelta(seconds=wait)))
+    if uid:
+        q = q.where(orders.c.user_id == uid)
+    with engine().connect() as c:
+        return [_order(r) for r in c.execute(q.order_by(orders.c.checked_at.is_not(None), orders.c.checked_at, orders.c.id).limit(limit)).mappings()]
+
+
+def _deliver(c, o):
+    """Opens what was paid for, inside the caller's transaction. Returns "" or the reason a person must look at it."""
+    it, uid, amount, mode = o["item"], o["user_id"], o["amount"], o["mode"]
+    if o["kind"] == "game":
+        if not c.execute(select(games.c.id).where(games.c.id == it.get("gid"))).first():
+            return "missing"
+        return "" if _unlock_game(c, uid, it["gid"], amount, mode) else "duplicate"
+    if o["kind"] == "test":
+        _add_purchase(c, uid, it["c"], it["g"], it["name"], amount, mode)
+        return ""
+    if o["kind"] == "plan":
+        _add_plan(c, uid, amount, mode, it.get("days", 30))
+        return ""
+    return "missing"
+
+
+def settle_order(txn, pay):
+    """Applies what the gateway says about one payment. Payment and delivery are saved together or not at all, and once only.
+    pay: {id, status, amount, currency, txn}. Returns the order's status, or None if the payment isn't for this order."""
+    now = datetime.utcnow()
     with engine().begin() as c:
-        r = c.execute(update(orders).where(orders.c.txn == txn, orders.c.status == "pending")
-                      .values(status="paid", payment_id=str(payment_id), paid_at=datetime.utcnow()))
-    return r.rowcount > 0
+        o = _order(c.execute(select(orders).where(orders.c.txn == txn).with_for_update()).mappings().first())
+        if not o or pay.get("txn") != txn or not pay.get("id") or pay["id"] != o["payment_id"]:
+            return None
+        new = dict(checked_at=now)
+        if pay["status"] == "paid" and o["status"] in ("pending", "canceled", "failed"):
+            new["paid_at"] = now
+            try:
+                exact = Decimal(str(pay.get("amount"))) == Decimal(o["amount"])
+            except InvalidOperation:
+                exact = False
+            why = _deliver(c, o) if exact and pay.get("currency") == "QAR" else "amount"
+            new.update(dict(status="review", note=why) if why else dict(status="paid", delivered_at=now))
+        elif pay["status"] in ("canceled", "failed") and o["status"] == "pending":
+            new["status"] = pay["status"]
+        elif pay["status"] == "refunded" and o["status"] != "refunded":
+            new["status"] = "refunded"            # what was opened stays open: closing it is the owner's decision
+        c.execute(update(orders).where(orders.c.id == o["id"]).values(**new))
+    return new.get("status", o["status"])
 
 
-def use_login(txn):
+def touch_order(txn):
     with engine().begin() as c:
-        r = c.execute(update(orders).where(orders.c.txn == txn, orders.c.login_used.is_(False)).values(login_used=True))
-    return r.rowcount > 0
+        c.execute(update(orders).where(orders.c.txn == txn).values(checked_at=datetime.utcnow()))
+
+
+def owner_orders(actor_id):
+    """What needs the owner: paid but not delivered, and still unfinished."""
+    _need_owner(actor_id)
+    q = (select(orders, users.c.email).join(users, users.c.id == orders.c.user_id)
+         .where(or_(orders.c.status.in_(("review", "pending")), (orders.c.status == "paid") & orders.c.delivered_at.is_(None)))
+         .order_by(orders.c.status.desc(), orders.c.id.desc()).limit(100))
+    with engine().connect() as c:
+        return [_order(r) for r in c.execute(q).mappings()]
+
+
+def resolve_order(actor_id, txn, action):
+    """The owner's decision on an order in review: "deliver" opens the item, "refund" records money returned in SkipCash."""
+    _need_owner(actor_id)
+    now = datetime.utcnow()
+    with engine().begin() as c:
+        o = _order(c.execute(select(orders).where(orders.c.txn == txn).with_for_update()).mappings().first())
+        if not o or not (o["status"] == "review" or (o["status"] == "paid" and not o["delivered_at"])):
+            return False
+        by = f"{o['note'] or 'old'} / owner {actor_id}"
+        if action == "refund":
+            c.execute(update(orders).where(orders.c.id == o["id"]).values(status="refunded", note=by))
+            return True
+        why = _deliver(c, o)
+        if why and not (why == "duplicate" and not o["note"]):   # an old order may have been delivered already
+            return False
+        c.execute(update(orders).where(orders.c.id == o["id"]).values(status="paid", delivered_at=now, note=by))
+    return True
 
 
 def open_tests(uid, cur, grade):
     """Paid tests not taken yet: {test_name: purchase_id}."""
     with engine().connect() as c:
         rows = c.execute(select(purchases.c.id, purchases.c.test_name).where(
-            purchases.c.user_id == uid, purchases.c.curriculum == cur, purchases.c.grade == grade, purchases.c.score.is_(None)))
+            purchases.c.user_id == uid, purchases.c.curriculum == cur, purchases.c.grade == grade, purchases.c.score.is_(None),
+            _counts(purchases.c.mode)))
         return {n: i for i, n in rows}
 
 
@@ -784,19 +944,31 @@ def weekly_summaries(since):
 # ---------- monthly plan ----------
 def plan_until(uid):
     with engine().connect() as c:
-        u = c.execute(select(subs.c.until).where(subs.c.user_id == uid)).scalar()
+        u = c.execute(select(subs.c.until).where(subs.c.user_id == uid, _counts(subs.c.mode))).scalar()
     return u if u and u > datetime.utcnow() else None
 
 
-def add_plan(uid, amount, days=30):
-    now = datetime.utcnow()
+def add_plan(uid, amount, days=30, mode=None):
     with engine().begin() as c:
-        r = c.execute(select(subs).where(subs.c.user_id == uid)).mappings().first()
-        start = r["until"] if r and r["until"] and r["until"] > now else now
-        if r:
-            c.execute(update(subs).where(subs.c.user_id == uid).values(until=start + timedelta(days=days), amount_total=(r["amount_total"] or 0) + amount))
-        else:
-            c.execute(insert(subs).values(user_id=uid, until=start + timedelta(days=days), amount_total=amount))
+        _add_plan(c, uid, amount, mode, days)
+
+
+def _add_plan(c, uid, amount, mode, days):
+    """Renewing adds to the days left. A real payment never builds on trial days, and trial days never touch a real plan."""
+    now = datetime.utcnow()
+    _lock(c, f"plan:{uid}")
+    r = c.execute(select(subs).where(subs.c.user_id == uid).with_for_update()).mappings().first()
+    active = r and r["until"] and r["until"] > now
+    trial = ("sandbox", "demo")
+    if active and mode in trial and r["mode"] not in trial:
+        return
+    keep = active and not (mode == "live" and r["mode"] in trial)
+    vals = dict(until=(r["until"] if keep else now) + timedelta(days=days), mode=mode,
+                amount_total=((r["amount_total"] or 0) if r and r["mode"] not in trial else 0) + amount)
+    if r:
+        c.execute(update(subs).where(subs.c.user_id == uid).values(**vals))
+    else:
+        c.execute(insert(subs).values(user_id=uid, **vals))
 
 
 # ---------- student reviews ----------
