@@ -1,6 +1,6 @@
 """Encrypted backups of the site's database, kept outside GitHub and Neon.
 
-  python backup.py create FILE             read DATABASE_URL, write one encrypted file
+  python backup.py create FILE             read BACKUP_DATABASE_URL, write one encrypted file
   python backup.py restore FILE URL        restore into an EMPTY database, then compare every table with the original
   python backup.py daily                   create, upload, download again, restore into BACKUP_VERIFY_URL and compare
   python backup.py check                   are all the settings there and well formed? (connects to nothing)
@@ -8,16 +8,18 @@
   add --counts to print the number of rows in each table (never use it where the log is public)
 
 Settings (environment variables only, never in the code):
-  DATABASE_URL, BACKUP_PASSPHRASE (20+ characters; without it no backup can ever be opened),
+  BACKUP_DATABASE_URL (the site's database, through a login that can only read; see BACKUP.md),
+  BACKUP_PASSPHRASE (20+ characters; without it no backup can ever be opened),
   BACKUP_S3_ENDPOINT, BACKUP_S3_BUCKET, BACKUP_S3_KEY_ID, BACKUP_S3_SECRET, BACKUP_S3_REGION (default: auto),
-  BACKUP_VERIFY_URL (an empty database for the daily restore check).
+  BACKUP_VERIFY_URL (an empty database on this same machine, for the daily restore check).
 Needs pg_dump/pg_restore at least as new as the server, gpg, and for the storage commands boto3.
-This script never changes DATABASE_URL's data: it opens it read-only, and refuses to restore over it.
+This script can't change the site's data: it refuses a login that could, opens it read-only, and never restores over it.
 """
 import hashlib
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tarfile
@@ -30,7 +32,8 @@ import psycopg2
 from psycopg2.extensions import parse_dsn
 
 PREFIX = "english-ladder/"
-NEEDED = ["DATABASE_URL", "BACKUP_PASSPHRASE", "BACKUP_S3_ENDPOINT", "BACKUP_S3_BUCKET", "BACKUP_S3_KEY_ID",
+LOCAL = ("127.0.0.1", "localhost", "::1")
+NEEDED = ["BACKUP_DATABASE_URL", "BACKUP_PASSPHRASE", "BACKUP_S3_ENDPOINT", "BACKUP_S3_BUCKET", "BACKUP_S3_KEY_ID",
           "BACKUP_S3_SECRET", "BACKUP_VERIFY_URL"]
 
 
@@ -52,15 +55,17 @@ def parts(url):
         d = parse_dsn("postgresql://" + found[1] if found else url)
     except psycopg2.Error:
         d = {}
-    if not (d.get("host") and d.get("dbname")):
-        raise Stop("a database address is not valid: it needs a server and a database name")
-    d["host"] = re.sub(r"^([^.]+)-pooler\.", r"\1.", d["host"])
+    if not (d.get("host") and d.get("dbname")) or "," in d["host"] or "hostaddr" in d:
+        raise Stop("a database address is not valid: it needs one server and a database name")
+    d["host"] = re.sub(r"^([^.]+)-pooler\.", r"\1.", d["host"].lower())
+    if d["host"] not in LOCAL and d.setdefault("sslmode", "require") not in ("require", "verify-ca", "verify-full"):
+        raise Stop("refused: the database address allows an unencrypted connection (use sslmode=require)")
     return d
 
 
 def same(a, b):
     """Do two addresses lead to the same database?"""
-    a, b = ((d["host"].lower(), d.get("port", "5432"), d["dbname"]) for d in (parts(a), parts(b)))
+    a, b = ((d["host"], d.get("port", "5432"), d["dbname"]) for d in (parts(a), parts(b)))
     return a == b
 
 
@@ -71,8 +76,16 @@ def check():
         raise Stop("no backup was made. Missing settings: " + ", ".join(missing))
     passphrase()
     endpoint()
-    if same(setting("DATABASE_URL"), setting("BACKUP_VERIFY_URL")):
-        raise Stop("refused: BACKUP_VERIFY_URL is the site's own database")
+    parts(setting("BACKUP_DATABASE_URL"))
+    not_the_site(setting("BACKUP_VERIFY_URL"))
+    if parts(setting("BACKUP_VERIFY_URL"))["host"] not in LOCAL:
+        raise Stop("refused: BACKUP_VERIFY_URL must be a throwaway database on this same machine")
+
+
+def not_the_site(target):
+    for name in ("BACKUP_DATABASE_URL", "DATABASE_URL"):
+        if os.environ.get(name, "").strip() and same(os.environ[name], target):
+            raise Stop("refused: the target is the site's own database")
 
 
 def pg(tool, url, *args, step):
@@ -80,15 +93,19 @@ def pg(tool, url, *args, step):
     d = parts(url)
     names = dict(host="PGHOST", port="PGPORT", user="PGUSER", password="PGPASSWORD", dbname="PGDATABASE", sslmode="PGSSLMODE",
                  channel_binding="PGCHANNELBINDING", options="PGOPTIONS")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
-    env.update({names[k]: v for k, v in d.items() if k in names})
-    run([tool, *args], step, env=env)
+    run([tool, *args], step, env={names[k]: v for k, v in d.items() if k in names})
 
 
-def run(cmd, step, **kw):
-    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
+def debugging():
+    return os.environ.get("BACKUP_DEBUG") == "1" and not os.environ.get("GITHUB_ACTIONS")   # never in a public log
+
+
+def run(cmd, step, env=None, **kw):
+    """The tool gets only the settings it needs, never the other secrets."""
+    base = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "LD_LIBRARY_PATH") if k in os.environ}
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**base, **(env or {})}, **kw)
     if r.returncode:  # the tool's own message can hold names or emails, so it is shown only on request
-        if os.environ.get("BACKUP_DEBUG") == "1":
+        if debugging():
             sys.stderr.write(r.stderr.decode(errors="replace"))
         raise Stop(f"{step} failed (set BACKUP_DEBUG=1 on your own computer to see why)")
     return r.stdout
@@ -108,13 +125,54 @@ def gpg(passphrase, *args, step):
 
 def passphrase():
     p = setting("BACKUP_PASSPHRASE")
-    if len(p) < 20:
-        raise Stop("BACKUP_PASSPHRASE must be at least 20 characters")
+    if len(p) < 20 or "\n" in p:
+        raise Stop("BACKUP_PASSPHRASE must be one line of at least 20 characters")
     return p
 
 
+def can_write(cur):
+    """Could this login, or any role it can switch to, change the database?"""
+    cur.execute("""
+      select exists (
+        select from pg_roles r where pg_has_role(r.oid, 'MEMBER') and (
+          r.rolsuper or r.rolcreaterole or r.rolcreatedb or r.rolreplication
+          or r.rolname in ('pg_write_all_data', 'pg_write_server_files', 'pg_execute_server_program', 'pg_maintain')
+          or has_database_privilege(r.oid, current_database(), 'CREATE')
+          or has_schema_privilege(r.oid, 'public', 'CREATE')
+          or exists (select from pg_class c where c.relnamespace = 'public'::regnamespace and (c.relowner = r.oid or case
+               when c.relkind in ('r','p','v','m','f') then has_table_privilege(r.oid, c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE')
+                    or has_any_column_privilege(r.oid, c.oid, 'INSERT,UPDATE')
+               when c.relkind = 'S' then has_sequence_privilege(r.oid, c.oid, 'USAGE,UPDATE') else false end))))""")
+    return cur.fetchone()[0]
+
+
+def sequences(cur):
+    cur.execute("select sequencename, coalesce(last_value, 0) from pg_sequences where schemaname='public' order by 1")
+    return dict(cur.fetchall())
+
+
+# the shape of the "public" schema; things that belong to an extension are left out, as pg_dump does
+SHAPE = """
+  select concat_ws(' ', 'column', c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, a.attidentity::text,
+                   a.attgenerated::text, pg_get_expr(d.adbin, d.adrelid))
+    from pg_attribute a join pg_class c on c.oid = a.attrelid left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r','p') and a.attnum > 0 and not a.attisdropped
+  union all select 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid) from pg_constraint
+   where connamespace = 'public'::regnamespace and contype in ('p','u','f','c','x')
+  union all select 'index ' || indexdef from pg_indexes where schemaname = 'public'
+  union all select 'view ' || c.relname || ' ' || pg_get_viewdef(c.oid) from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('v','m')
+     and not exists (select from pg_depend where objid = c.oid and deptype = 'e')
+  union all select 'function ' || pg_get_functiondef(p.oid) from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prokind in ('f','p')
+     and not exists (select from pg_depend where objid = p.oid and deptype = 'e')
+  union all select 'trigger ' || pg_get_triggerdef(t.oid) from pg_trigger t join pg_class c on c.oid = t.tgrelid
+   where c.relnamespace = 'public'::regnamespace and not t.tgisinternal
+  order by 1"""
+
+
 def fingerprint(cur):
-    """Rows and a checksum of the full contents of every table, plus sequences, constraints and indexes."""
+    """Rows and a checksum of the full contents of every table, the sequences, and the shape of the schema."""
     cur.execute("set local timezone='UTC'; set local datestyle='ISO'; set local bytea_output='hex'; set local extra_float_digits=1")
     cur.execute("select tablename from pg_tables where schemaname='public' order by 1")
     tables = {}
@@ -123,12 +181,17 @@ def fingerprint(cur):
         cur.execute(f"""select count(*), md5(coalesce(string_agg(h, '' order by h), ''))
                         from (select md5(x::text) h from public."{name}" x) s""")
         tables[t] = list(cur.fetchone())
-    cur.execute("select sequencename, last_value from pg_sequences where schemaname='public' order by 1")
-    seqs = {k: v for k, v in cur.fetchall()}
-    cur.execute("""select conrelid::regclass::text || ' ' || pg_get_constraintdef(oid) from pg_constraint
-                   where connamespace='public'::regnamespace and contype in ('p','u','f','c')
-                   union all select indexdef from pg_indexes where schemaname='public' order by 1""")
-    return dict(tables=tables, sequences=seqs, rules=[r[0] for r in cur.fetchall()])
+    cur.execute(SHAPE)
+    shape = [r[0] for r in cur.fetchall()]
+    return dict(tables=tables, shape=shape, sequences=sequences(cur))
+
+
+def left_out(cur):
+    """How much of the database is outside the "public" schema, and so outside the backup."""
+    cur.execute("""select (select count(distinct schemaname) from pg_tables
+                            where schemaname not in ('public', 'information_schema') and schemaname not like 'pg\\_%'),
+                          (select count(*) from pg_extension where extname <> 'plpgsql')""")
+    return cur.fetchone()
 
 
 def connect(url):
@@ -142,6 +205,8 @@ def create(url, out):
         tmp = Path(tmp)
         con.set_session(isolation_level="REPEATABLE READ", readonly=True)
         cur = con.cursor()
+        if can_write(cur):
+            raise Stop("refused: this login can change the site's database. Use a login that can only read (see BACKUP.md)")
         cur.execute("select pg_export_snapshot()")
         snap = cur.fetchone()[0]
         made = fingerprint(cur)
@@ -149,6 +214,9 @@ def create(url, out):
             raise Stop("this is not the site's database: it has no users table")
         pg("pg_dump", url, "--format=custom", "--no-owner", "--no-privileges", "--schema=public",
            f"--snapshot={snap}", f"--file={tmp / 'db.dump'}", step="copying the database")
+        # sequences ignore snapshots: if someone signs up during the copy, the copy may hold any value in between
+        made["sequences"] = {k: [made["sequences"].get(k, v), v] for k, v in sequences(cur).items()}
+        made["left_out"] = left_out(cur)
         con.rollback()
         made["taken"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         made["sha256"] = sha(tmp / "db.dump")
@@ -168,14 +236,13 @@ def sha(path):
 
 def restore(file, target):
     """Into an empty database only. Raises Stop unless every table matches the original exactly."""
-    live = os.environ.get("DATABASE_URL", "").strip()
-    if live and same(live, target):
-        raise Stop("refused: the target is the site's own database")
+    not_the_site(target)
     with tempfile.TemporaryDirectory() as tmp, closing(connect(target)) as con:
         tmp = Path(tmp)
         cur = con.cursor()
-        cur.execute("""select count(*) from pg_class where relnamespace='public'::regnamespace
-                       and relkind in ('r','p','v','m','S','f')""")
+        cur.execute("""select (select count(*) from pg_class where relnamespace='public'::regnamespace)
+                            + (select count(*) from pg_proc where pronamespace='public'::regnamespace)
+                            + (select count(*) from pg_type where typnamespace='public'::regnamespace)""")
         if cur.fetchone()[0]:
             raise Stop("refused: the target database is not empty")
         con.rollback()
@@ -194,10 +261,14 @@ def restore(file, target):
            f"--use-list={tmp / 'toc'}", f"--dbname={parts(target)['dbname']}", str(tmp / "db.dump"), step="restoring the backup")
         got = fingerprint(cur)
         con.rollback()
-    for what in ("tables", "sequences", "rules"):
-        if got[what] != want[what]:
-            names = [t for t in want["tables"] if got["tables"].get(t) != want["tables"][t]] if what == "tables" else []
-            raise Stop(f"the restored {what} do not match the original {' '.join(names)}".strip())
+    wrong = [t for t in want["tables"] | got["tables"] if got["tables"].get(t) != want["tables"].get(t)]
+    if wrong:
+        raise Stop("the restored tables do not match the original " + " ".join(sorted(wrong)))
+    if got["shape"] != want["shape"]:
+        raise Stop("the restored columns, constraints, indexes, views, functions or triggers do not match the original")
+    if got["sequences"].keys() != want["sequences"].keys() or any(
+            not lo <= got["sequences"][k] <= hi for k, (lo, hi) in want["sequences"].items()):
+        raise Stop("the restored sequences do not match the original")
     return want
 
 
@@ -219,21 +290,38 @@ def bucket():
     return s3, setting("BACKUP_S3_BUCKET")
 
 
+def stored(s3, name, prefix):
+    return {o["Key"]: o["Size"] for page in s3.get_paginator("list_objects_v2").paginate(Bucket=name, Prefix=prefix)
+            for o in page.get("Contents", [])}
+
+
+def proven_by(s3, name, key, size):
+    """The checksum in this file's mark, or None when there is no mark or it was made for a different file."""
+    try:
+        mark = json.loads(s3.get_object(Bucket=name, Key=key + ".verified")["Body"].read())
+        return mark["sha256"] if (mark["file"], mark["size"]) == (key, size) else None
+    except (s3.exceptions.ClientError, ValueError, KeyError, TypeError):
+        return None
+
+
 def daily():
     """Fails loudly unless today's file is in the storage AND restores to an exact copy.
-    Only then is NAME.verified stored beside it, so a file without that mark was never proven."""
+    Only then is NAME.verified stored beside it. The mark names the exact file it proves (see proven_by)."""
     check()
     s3, name = bucket()
-    key = f"{PREFIX}{datetime.now(timezone.utc):%Y-%m-%d-%H%M%S}.tar.gpg"
+    key = f"{PREFIX}{datetime.now(timezone.utc):%Y-%m-%d-%H%M%S}-{secrets.token_hex(4)}.tar.gpg"
+    if stored(s3, name, key):
+        raise Stop("refused: a backup with this name already exists")
     with tempfile.TemporaryDirectory() as tmp:
         up, down = Path(tmp) / "up", Path(tmp) / "down"
-        create(setting("DATABASE_URL"), up)
+        create(setting("BACKUP_DATABASE_URL"), up)
         s3.upload_file(str(up), name, key)
         s3.download_file(name, key, str(down))
         if sha(up) != sha(down):
             raise Stop("the stored file differs from the one that was sent")
         m = restore(down, setting("BACKUP_VERIFY_URL"))
-        s3.put_object(Bucket=name, Key=key + ".verified", Body=f"{sha(down)} {m['taken']}\n".encode())
+        mark = dict(file=key, size=down.stat().st_size, sha256=sha(down), taken=m["taken"])
+        s3.put_object(Bucket=name, Key=key + ".verified", Body=json.dumps(mark).encode())
         return key, m
 
 
@@ -242,7 +330,7 @@ def main(argv):
     m = None
     match argv:
         case ["create", out]:
-            m = create(setting("DATABASE_URL"), out)
+            m = create(setting("BACKUP_DATABASE_URL"), out)
             print(f"Created an encrypted backup of {len(m['tables'])} tables. It is not proven until you restore it.")
         case ["restore", file, url]:
             m = restore(file, url)
@@ -255,16 +343,21 @@ def main(argv):
             print("All settings are present. Nothing was connected to, and no backup was made.")
         case ["list"]:
             s3, name = bucket()
-            found = {o["Key"]: o["Size"] for page in s3.get_paginator("list_objects_v2").paginate(Bucket=name, Prefix=PREFIX)
-                     for o in page.get("Contents", [])}
+            found = stored(s3, name, PREFIX)
             for k in sorted(k for k in found if not k.endswith(".verified")):
-                print(k, f"{found[k] / 1e6:.1f} MB", "proven" if k + ".verified" in found else "NOT PROVEN")
+                print(k, f"{found[k] / 1e6:.1f} MB", "proven" if proven_by(s3, name, k, found[k]) else "NOT PROVEN")
         case ["fetch", key, out]:
             s3, name = bucket()
             s3.download_file(name, key, out)
+            good = proven_by(s3, name, key, os.path.getsize(out))
+            if good and good != sha(out):
+                raise Stop("this file is not the one that was proven: it was changed after the check")
+            print("Downloaded.", "It is the exact file that was proven." if good else "NOT PROVEN: this file was never checked.")
         case _:
             raise Stop(__doc__)
-    if show and m:
+    if m and any(m["left_out"]):
+        print("Not in the backup: {} other schemas and {} extensions.".format(*m["left_out"]))
+    if show and m and not os.environ.get("GITHUB_ACTIONS"):
         print(*(f"{t}: {n}" for t, (n, _) in m["tables"].items()), sep="\n")
 
 
@@ -274,6 +367,6 @@ if __name__ == "__main__":
     except Stop as e:
         sys.exit(f"Backup problem: {e}")
     except Exception as e:  # its text can hold addresses or data, and this log may be public
-        if os.environ.get("BACKUP_DEBUG") == "1":
+        if debugging():
             raise
         sys.exit(f"Backup problem: {type(e).__name__}")
