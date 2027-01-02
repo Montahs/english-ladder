@@ -136,13 +136,26 @@ footer {{visibility:hidden}}
 .ansrow {{direction:ltr; text-align:center; min-height:44px; padding:8px; border:2px dashed #ecdde3; border-radius:12px; font:700 20px {FONT}; margin-bottom:10px}}
 .badge {{display:inline-block; border-radius:999px; padding:5px 12px; margin:3px; font-weight:600; font-size:14px; border:1.5px dashed #ecdde3; color:#8a7580}}
 .badge.on {{background:{M}; color:#fff; border:1.5px solid {M}}}
+@media (max-width:640px) {{
+  .block-container {{padding:.8rem .9rem 5rem !important}}
+  .st-key-top [data-testid="stHorizontalBlock"] {{flex-wrap:nowrap !important; gap:.4rem !important; align-items:center}}
+  .st-key-top [data-testid="stColumn"] {{min-width:0 !important; width:auto !important; flex:0 0 auto !important}}
+  .st-key-top > * > [data-testid="stColumn"]:first-child {{flex:1 1 auto !important}}
+  .st-key-top .hi, .st-key-top button span:has(> [data-testid="stIconMaterial"]) {{display:none}}
+  .st-key-top .stButton button {{padding:4px 10px; min-height:42px; white-space:nowrap}}
+  .brand {{font-size:17px; gap:5px; white-space:nowrap}} .brand b {{font-size:14px; padding:0 6px}}
+  .st-key-topnav [data-testid="stButtonGroup"] > div {{flex-wrap:nowrap !important; overflow-x:auto; justify-content:flex-start !important}}
+  .st-key-topnav button {{flex:0 0 auto !important; min-height:44px; white-space:nowrap}}
+  h1 {{font-size:1.7rem !important}} .stButton button {{min-height:44px}} .bigq {{font-size:24px}}
+  .wa span {{display:none}} .wa {{padding:13px}}
+}}
 .stApp button {{border-radius:999px !important; font-weight:700 !important}}
 .stApp button[kind="primary"], .stApp button[data-testid="stBaseButton-primary"], .stApp button[data-testid="stBaseButtonGroup-primary"] {{background:{M}; border-color:{M}}}
 .st-key-topnav [data-testid="stButtonGroup"] {{justify-content:center}}
 .st-key-topnav button {{background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; padding:6px 10px !important}}
 .st-key-topnav button p {{color:#2a0d17 !important; font-weight:600 !important}}
-.st-key-topnav button[kind*="Active"], .st-key-topnav button[data-testid*="Active"] {{border-bottom:3px solid {M} !important}}
-.st-key-topnav button[kind*="Active"] p, .st-key-topnav button[data-testid*="Active"] p {{color:{M} !important}}
+.st-key-topnav button[aria-checked="true"], .st-key-topnav button[kind*="Active"] {{border-bottom:3px solid {M} !important}}
+.st-key-topnav button[aria-checked="true"] p, .st-key-topnav button[kind*="Active"] p {{color:{M} !important}}
 .st-key-hero {{border-radius:28px; padding:64px 48px; background:radial-gradient(circle at 15% 85%, #8d1b3d 0, transparent 45%), radial-gradient(circle at 90% 10%, #4a0b20 0, transparent 50%), #2a0612; min-height:520px; justify-content:center}}
 .st-key-hero h1 {{color:#fff !important; font-size:clamp(34px,4.4vw,56px) !important; line-height:1.2 !important; margin:6px 0 18px !important}}
 .st-key-hero p, .st-key-hero li {{color:#f6eaee !important}}
@@ -363,7 +376,7 @@ if ss.user:  # role, suspension and grade always come from the database, not fro
         ss.user = fresh
 
 save_cookie()
-top = st.columns([3, 1, 1.6], vertical_alignment="center")
+top = st.container(key="top").columns([3, 1, 1.6], vertical_alignment="center")
 with top[0]:
     st.markdown(f'<div class="brand"><b>EN</b>{T("brand")}</div>', unsafe_allow_html=True)
 with top[1]:
@@ -371,7 +384,7 @@ with top[1]:
 with top[2]:
     if ss.user:
         c1, c2 = st.columns([1.3, 1], vertical_alignment="center")
-        c1.markdown(f"**{esc(F('hello', n=ss.user['name']))}**")
+        c1.markdown(f"<b class='hi'>{esc(F('hello', n=ss.user['name']))}</b>", unsafe_allow_html=True)
         c2.button(T("logout"), on_click=logout, width="stretch")
     else:
         st.button(T("acc_login"), icon=":material/login:", type="primary", on_click=go, args=("account",), width="stretch")
@@ -930,7 +943,7 @@ def page_curriculum(c, locked=False):
             for i, (title, desc) in enumerate(T("tests")):
                 with cols[i % 2].container(border=True):
                     st.markdown(f"#### :material/quiz: {title}")
-                    st.write(f"{desc} · **{money(TEST_PRICE)}**")
+                    st.write(f"{desc} (**{money(TEST_PRICE)}**)")
                     name = f"{D['ar']['tests'][i][0]} · {D['ar']['terms'][term - 1]}"
                     shown = f"{title} · {T('terms')[term - 1]}"
                     if name not in owned_tests and not ready[i]:
@@ -1028,10 +1041,17 @@ def render_progress():
         for i, k in enumerate(["vocab", "sent", "test"]):
             t_ = P[k + "_t"]
             acc = round(P[k + "_c"] / t_ * 100) if t_ else 0
-            st.progress(acc / 100, text=f"{T('sk')[i]} · {num(acc)}%")
+            st.progress(acc / 100, text=f"{T('sk')[i]}: {num(acc)}%")
         st.markdown(f"#### {T('pr_bdg')}")
         have = badges()
         st.markdown("".join(f"<span class='badge {'on' if i in have else ''}'>{b}</span>" for i, b in enumerate(T("bdg"))), unsafe_allow_html=True)
+        rep = db.student_report(ss.user["id"])
+        if rep["hard"]:
+            with st.expander(T("fw_mine"), icon=":material/school:"):
+                hard_rules(rep["hard"])
+        if rep["tests"]:
+            with st.expander(T("fw_tests"), icon=":material/quiz:"):
+                past_tests(rep["tests"])
         tip = T("pr_tip")[0 if P["xp"] == 0 else 1 if r < 1 else 2 if r < 3 else 3]
         st.markdown(f"<p style='font:700 19px {FONT};color:{M};margin-top:14px'>{tip}</p>", unsafe_allow_html=True)
         confirm(T("pr_reset"), "pr_reset", reset_prog, ask="cf_reset", type="tertiary")
@@ -1162,10 +1182,23 @@ def page_booking():
                 elif not db.fits(name=name.strip(), phone=phone.strip()):
                     st.error(T("too_long"))
                 else:
-                    db.add_booking(user_id=u["id"] if u else None, name=name.strip(), phone=phone.strip(),
-                                   track=D["ar"]["tracks"][tr], grade=str(gfmt(grade)), lesson_date=day, lesson_time=f"{tm:02d}:00",
-                                   hours=hours, amount=HOUR_PRICE * hours)
-                    st.success(F("f_ok", n=name, d=day.isoformat(), t=tfmt(tm), p=money(HOUR_PRICE * hours)))
+                    got = db.request_booking(u["id"] if u else None, name.strip(), phone.strip(), D["ar"]["tracks"][tr], str(gfmt(grade)),
+                                             day, tm, hours, HOUR_PRICE)
+                    if got == "ok":
+                        st.success(F("f_ok", n=esc(name), d=num(day.isoformat()), t=tfmt(tm), p=money(HOUR_PRICE * hours)))
+                    else:
+                        st.error(T("bk_no")[got])
+    mine = db.my_bookings(u["id"]) if u else []
+    if mine:
+        st.subheader(f":material/event_note: {T('bk_mine')}")
+        for b in mine:
+            with st.container(border=True, key=f"bk{b['id']}"):
+                x, y = st.columns([3, 1], vertical_alignment="center")
+                x.markdown(f"**{num(b['lesson_date'].isoformat())} · {tfmt(int(b['lesson_time'].split(':')[0]))}**   \n{F('bk_hours', n=num(b['hours']))} ({money(b['amount'])})"
+                           f"  \n{T('bk_st').get(b['status'], b['status'])}")
+                if b["status"] == "new":
+                    with y:
+                        confirm(T("bk_cancel"), f"bkx{b['id']}", db.cancel_booking, (u["id"], b["id"]), ask="bk_cancel_q", width="stretch")
 
 
 def track_inputs(prefix, track=None, grade=None):
@@ -1227,7 +1260,7 @@ def my_purchases():
         st.caption(T("po_p"))
         for o in rows:
             a, b = st.columns([3, 1.4], vertical_alignment="center")
-            a.markdown(f"**{esc(order_name(o))}** · {money(o['amount'])} · {num(o['created_at'].strftime('%Y-%m-%d'))}")
+            a.markdown(f"**{esc(order_name(o))}** ({money(o['amount'])}) · {num(o['created_at'].strftime('%Y-%m-%d'))}")
             b.markdown(T("po_st")[o["status"]] + ("" if o["mode"] in ("live", None) else " · " + T("po_trial")))
         if any(o["status"] == "pending" for o in rows) and payments.enabled():
             st.button(T("pay_check"), icon=":material/refresh:", on_click=recheck, key="po_check")
@@ -1612,7 +1645,7 @@ def sales_panel(u):
     st.caption(T("so_review_p"))
     for o in review:
         with st.container(border=True):
-            st.markdown(f"**{esc(order_name(o))}** · {money(o['amount'])} · {esc(o['email'])} · {num(o['created_at'].strftime('%Y-%m-%d'))}  \n"
+            st.markdown(f"**{esc(order_name(o))}** ({money(o['amount'])}) · {esc(o['email'])} · {num(o['created_at'].strftime('%Y-%m-%d'))}  \n"
                         f"{T('so_why').get(o['note'], T('so_why')['old'])}  \nSkipCash: `{esc(o['payment_id'] or '-')}`")
             a, b = st.columns(2)
             if o["note"] not in ("duplicate", "missing"):
@@ -1627,6 +1660,70 @@ def sales_panel(u):
         st.button(T("so_check"), icon=":material/refresh:", on_click=check_all_orders, disabled=not payments.enabled(), key="so_check")
 
 
+def skill_bars(skills):
+    """Right answers out of all, skill by skill."""
+    for k in questions.SKILLS.values():
+        if k in skills:
+            ok, n = skills[k]
+            st.progress(ok / n, text=f"{T('skill_names')[k]}: {F('fw_of', a=num(ok), b=num(n))}")
+
+
+def hard_rules(hard):
+    for rule, wrong, n in hard:
+        note = questions.explain({"rule": rule}, LANG)
+        if note:
+            st.markdown(f"- {esc(note)}  ({F('fw_wrong', a=num(wrong), b=num(n))})")
+
+
+def test_name(t):
+    """Names are stored in Arabic; shown in the reader's language."""
+    name, _, term = t["test_name"].partition(" · ")
+    i = next((i for i, x in enumerate(D["ar"]["tests"]) if x[0] == name), None)
+    j = next((j for j, x in enumerate(D["ar"]["terms"]) if x == term), None)
+    return t["test_name"] if i is None or j is None else f"{T('tests')[i][0]} · {T('terms')[j]}"
+
+
+def past_tests(rows):
+    for t in rows:
+        st.markdown(f"- **{esc(test_name(t))}**: {F('fw_of', a=num(t['score']), b=num(t['total'] or 0))} · {num(t['at'].strftime('%Y-%m-%d'))}")
+
+
+def students_panel():
+    """What each student of a class does and where they slip. Shows no email and no phone number."""
+    st.caption(T("fw_p"))
+    sizes = db.class_sizes()
+    if not sizes:
+        st.info(T("fw_none"))
+        return
+    c, g = st.selectbox(T("grade_pick"), list(sizes), key="fw_class",
+                        format_func=lambda k: f"{track_label(dict(track=k[0], grade=k[1]))} ({num(sizes[k])})" if k in sizes else "")
+    rows = db.class_report(c, g)
+    names = [r["name"] for r in rows]
+    label = {r["id"]: r["name"] + (f" ({r['id']})" if names.count(r["name"]) > 1 else "") for r in rows}   # two students may share a name
+    pct = lambda s: s[0] / s[1]
+    st.dataframe(pd.DataFrame([{
+        T("f_name"): label[r["id"]], T("fw_last"): r["last"], T("fw_answers"): r["answered"],
+        T("fw_right"): round(r["right"] / r["answered"] * 100) if r["answered"] else None,
+        T("fw_weak"): T("skill_names")[min(r["skills"], key=lambda k: pct(r["skills"][k]))] if r["skills"] and r["right"] < r["answered"] else "",
+    } for r in rows]), hide_index=True, width="stretch")
+    pick = st.selectbox(T("fw_pick"), list(label), index=None, format_func=label.get, key=f"fw_s_{c}_{g}")
+    who = next((r for r in rows if r["id"] == pick), None)
+    if not who:
+        return
+    rep = db.student_report(who["id"])
+    with st.container(border=True):
+        st.subheader(who["name"])
+        if not rep["skills"] and not rep["tests"]:
+            st.info(T("fw_quiet"))
+        skill_bars(rep["skills"])
+        if rep["hard"]:
+            st.markdown(f"**{T('fw_hard')}**")
+            hard_rules(rep["hard"])
+        if rep["tests"]:
+            st.markdown(f"**{T('fw_tests')}**")
+            past_tests(rep["tests"])
+
+
 def page_teacher():
     u = ss.user
     st.title(f":material/dashboard: {T('dash')}")
@@ -1638,8 +1735,11 @@ def page_teacher():
     m[2].metric(T("d_students"), num(s["students"]))
     if s["trial"]:
         st.caption(F("d_trial", n=num(s["trial"])))
-    names = [T("d_book"), T("d_live"), T("d_games"), T("d_up"), T("d_files"), T("d_reviews")]
-    tb, tl, tg, tu, tf, tr, *team = st.tabs(names + ([T("d_team"), T("so_h")] if u["role"] == "owner" else []))
+    new = sum(b["status"] == "new" and b["lesson_date"] >= db.today() for b in db.list_bookings() if b["lesson_date"])
+    if new:
+        st.info(F("bk_new", n=num(new)), icon=":material/event:")
+    names = [T("d_book"), T("d_follow"), T("d_live"), T("d_games"), T("d_up"), T("d_files"), T("d_reviews")]
+    tb, ts, tl, tg, tu, tf, tr, *team = st.tabs(names + ([T("d_team"), T("so_h")] if u["role"] == "owner" else []))
     if team:
         with team[0]:
             team_panel(u)
@@ -1656,14 +1756,24 @@ def page_teacher():
                      args=(r["id"], not r["approved"]), width="stretch")
             with z:
                 confirm("", f"rvd{r['id']}", db.delete_review, (r["id"],), icon=":material/delete:")
+    with ts:
+        students_panel()
     with tb:
-        rows = db.list_bookings()
+        rows, now = db.list_bookings(), db.today()
+        late = lambda r: r["lesson_date"] is None or r["lesson_date"] < now
+        old = [r for r in rows if late(r)]
+        rows = sorted((r for r in rows if not late(r)), key=lambda r: (r["lesson_date"], r["lesson_time"] or ""))
+        if old and st.toggle(F("bk_old", n=num(len(old))), key="bk_old"):
+            rows = old
+        clash = db.clashes(rows)
         if not rows:
             st.info(T("d_none"))
         else:
-            stmap = {"new": T("st_new"), "confirmed": T("st_ok"), "done": T("st_done")}
+            stmap = T("bk_st")
+            if clash:
+                st.warning(T("bk_clash"), icon=":material/event_busy:")
             df = pd.DataFrame([{"id": r["id"], T("f_name"): r["name"], T("f_phone"): r["phone"], T("f_track"): r["track"],
-                                T("f_grade"): r["grade"], T("f_date"): r["lesson_date"], T("f_time"): r["lesson_time"],
+                                T("f_grade"): r["grade"], T("f_date"): r["lesson_date"], T("f_time"): ("⚠️ " if r["id"] in clash else "") + (r["lesson_time"] or ""),
                                 T("f_hours"): r["hours"], T("f_total"): r["amount"], T("d_status"): stmap.get(r["status"], r["status"])} for r in rows])
             ed = st.data_editor(df, hide_index=True, disabled=[c for c in df.columns if c != T("d_status")], width="stretch",
                                 column_config={T("d_status"): st.column_config.SelectboxColumn(options=list(stmap.values()), required=True)})
