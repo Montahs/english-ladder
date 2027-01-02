@@ -335,24 +335,12 @@ with top[2]:
         st.button(T("acc_login"), icon=":material/login:", type="primary", on_click=go, args=("account",), width="stretch")
 
 # ---------------- payments ----------------
-def fulfil(o):
-    it = o["item"]
-    if o["kind"] == "game":
-        db.unlock_game(o["user_id"], it["gid"], o["amount"])
-    elif o["kind"] == "test":
-        db.add_purchase(o["user_id"], it["c"], it["g"], it["name"], o["amount"])
-    elif o["kind"] == "plan":
-        db.add_plan(o["user_id"], o["amount"])
-
-
 def has_plan():
     return bool(ss.user and db.plan_until(ss.user["id"]))
 
 
 def buy_plan():
-    if checkout("plan", {"days": 30}, PLAN_PRICE):
-        db.add_plan(ss.user["id"], PLAN_PRICE)
-        ss.flash.append(("✅", T("pay_ok")))
+    checkout("plan", {"days": 30}, PLAN_PRICE)
 
 
 def plan_card():
@@ -363,48 +351,68 @@ def plan_card():
         a, b = st.columns([2, 1], vertical_alignment="center")
         if until:
             a.markdown(f"**:material/workspace_premium: {T('plan_h')}**  \n{F('plan_on', d=num(until.strftime('%Y-%m-%d')))}")
-            b.button(F("plan_renew", p=money(PLAN_PRICE)), on_click=buy_plan, width="stretch", key="plan_renew")
+            b.button(F("plan_renew", p=money(PLAN_PRICE)), on_click=buy_plan, disabled=not can_buy(), width="stretch", key="plan_renew")
         else:
             a.markdown(f"**:material/workspace_premium: {T('plan_h')}**  \n{T('plan_p')}")
-            b.button(F("plan_buy", p=money(PLAN_PRICE)), on_click=buy_plan, type="primary", width="stretch", key="plan_buy")
+            b.button(F("plan_buy", p=money(PLAN_PRICE)), on_click=buy_plan, disabled=not can_buy(), type="primary", width="stretch", key="plan_buy")
+
+
+def can_buy():
+    return payments.mode() != "off"
+
+
+def pay_caption():
+    st.caption(T({"live": "pay_real", "sandbox": "pay_sandbox", "demo": "pay_demo", "off": "pay_off"}[payments.mode()]))
+
+
+PAY_MSG = {"paid": ("✅", "pay_ok"), "pending": ("⏳", "pay_wait"), "canceled": ("⚠️", "pay_cancelled"), "failed": ("⚠️", "pay_failed"),
+           "refunded": ("↩️", "pay_refunded"), "review": ("⏳", "pay_review"), "unknown": ("⏳", "pay_wait")}
 
 
 def handle_return():
+    """Back from SkipCash. The address only says which payment to look up; its state comes from the gateway, and it never logs anyone in."""
     qp = st.query_params
     pid = qp.get("id") or qp.get("paymentId")
-    if not pid or not payments.enabled():
+    if not pid:
         return
-    try:
-        paid, txn = payments.get_payment(pid)
-    except Exception:
-        paid, txn = False, None
-    o = db.get_order(txn or qp.get("transId") or "")
-    if paid and o:
-        if db.mark_paid(o["txn"], pid):
-            fulfil(o)
-        recent = o["created_at"] and datetime.utcnow() - o["created_at"] < timedelta(hours=2)
-        if not ss.user and recent and db.use_login(o["txn"]):
-            u = db.get_user(o["user_id"])
-            if u and not u["disabled"]:
-                ss.prog = db.load_progress(u["id"])
-                sign_in(u)
-                ss[navkey()] = "mine" if u["role"] == "student" else pages_for(u)[0]
-        ss.flash.append(("✅", T("pay_ok")))
-    else:
-        ss.flash.append(("⚠️", T("pay_fail")))
+    o = db.order_by_payment(pid) if payments.enabled() else None
+    if o:
+        icon, msg = PAY_MSG[payments.check(o)]
+        ss.pay_note = (icon, T(msg) + ("" if ss.user else " " + T("pay_login")))
+        ss.pop("pay", None)
     st.query_params.clear()
 
 
+def check_my_orders(wait=60):
+    """Delivers what was paid for when the student closed the page before coming back. Asks at most once a minute."""
+    now = datetime.utcnow()
+    if not ss.user or ss.user["role"] != "student" or not payments.enabled() or now - ss.get("orders_at", datetime.min) < timedelta(seconds=wait):
+        return
+    ss.orders_at = now
+    for o in db.orders_to_check(payments.mode(), ss.user["id"], wait):
+        if payments.check(o) == "paid":
+            ss.pop("pay", None)
+            ss.pay_note = ("✅", T("pay_ok"))
+
+
 def checkout(kind, item, amount):
-    """Real payment when SkipCash keys are set; otherwise demo (record without charging). Returns True if fulfilled now."""
-    if not payments.enabled():
-        return True
-    txn = db.add_order(ss.user["id"], kind, item, amount)
-    try:
-        ss.pay = dict(url=payments.create_payment(amount, txn, ss.user["name"], ss.user["email"]), amount=amount)
-    except Exception:
-        ss.flash.append(("⚠️", T("pay_err")))
-    return False
+    """True if the item is open now."""
+    result, url = payments.start(ss.user, kind, item, amount)
+    if result == "pay":
+        ss.pay = dict(url=url, amount=amount)
+    elif result == "done":
+        ss.flash.append(("✅", T("demo_ok" if payments.mode() == "demo" else "pay_ok")))
+    else:
+        ss.flash.append(("⚠️", T({"wait": "pay_wait", "error": "pay_err", "off": "pay_off"}[result])))
+    return result == "done"
+
+
+def recheck():
+    ss.pop("orders_at", None)
+    ss.pop("pay_note", None)
+    check_my_orders(wait=5)
+    if "pay_note" not in ss:
+        ss.pay_note = ("⏳", T("pay_wait"))
 
 
 def pay_box():
@@ -413,7 +421,8 @@ def pay_box():
         return
     with st.container(border=True):
         st.info(T("pay_box"), icon=":material/lock:")
-        a, b = st.columns([2, 1])
+        a, c, b = st.columns([2, 1.4, 1])
+        c.button(T("pay_check"), icon=":material/refresh:", on_click=recheck, width="stretch", key="pay_check")
         a.link_button(F("pay_now", p=money(pay["amount"])), pay["url"], type="primary", icon=":material/credit_card:", width="stretch")
         if b.button(T("pay_cancel"), width="stretch", key="pay_cancel"):
             ss.pop("pay", None)
@@ -421,6 +430,7 @@ def pay_box():
 
 
 handle_return()
+check_my_orders()
 PAGES = pages_for(ss.user)
 NK = navkey()
 if ss.get(NK) not in PAGES and ss.get(NK) is not None:
@@ -440,6 +450,11 @@ if page is None:
 else:
     ss["last_" + NK] = page
 
+if ss.get("pay_note"):  # stays on screen: a toast disappears before a parent reads it
+    st.info(ss.pay_note[1], icon=ss.pay_note[0])
+    if st.button(T("close"), key="pay_note_x"):
+        ss.pop("pay_note")
+        st.rerun()
 for icon, msg in ss.flash:
     st.toast(msg, icon=icon)
 ss.flash = []
@@ -633,10 +648,10 @@ def render_speaking(lvl, key):
 
 
 def buy_game(g, c, grade, term):
-    if checkout("game", {"gid": g["id"], "title": g["title"]}, g["price"] or 0):
-        db.unlock_game(ss.user["id"], g["id"], g["price"] or 0)
-        if g["gtype"] != "link":
-            start_game(g, c, grade, term)
+    if g["id"] in db.unlocked_games(ss.user["id"]):   # bought in another tab
+        return
+    if checkout("game", {"gid": g["id"], "title": g["title"]}, g["price"] or 0) and g["gtype"] != "link":
+        start_game(g, c, grade, term)
 
 
 def render_games(c, grade, term):
@@ -657,7 +672,7 @@ def render_games(c, grade, term):
         if len(groups) > 1 or unit:
             st.markdown(f"##### :material/bookmark: {esc(unit) or T('g_general')}")
         game_cards(gs, c, grade, term, owned, free)
-    st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
+    pay_caption()
 
 
 def game_title(g):
@@ -684,7 +699,7 @@ def game_cards(games, c, grade, term, owned, free):
             elif have:
                 st.button(T("g_play"), key=k, type="primary", on_click=start_game, args=(g, c, grade, term), width="stretch")
             else:
-                st.button(F("g_buy", p=money(g["price"])), key=k, type="primary", on_click=buy_game, args=(g, c, grade, term),
+                st.button(F("g_buy", p=money(g["price"])), key=k, type="primary", disabled=not can_buy(), on_click=buy_game, args=(g, c, grade, term),
                           icon=":material/shopping_cart:", width="stretch")
 
 
@@ -836,12 +851,11 @@ def page_curriculum(c, locked=False):
                         pid = db.add_purchase(ss.user["id"], c, g, name, 0)
                         start_test(c, g, term, shown, pid, i)
                         st.rerun()
-                    elif not plan_on and st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user, width="stretch"):
+                    elif not plan_on and st.button(T("buy"), key=f"t{c}{i}", disabled=not ss.user or is_staff(ss.user) or not can_buy(), width="stretch"):
                         if checkout("test", {"c": c, "g": g, "name": name}, TEST_PRICE):
-                            pid = db.add_purchase(ss.user["id"], c, g, name, TEST_PRICE)
-                            start_test(c, g, term, shown, pid, i)
+                            start_test(c, g, term, shown, db.open_tests(ss.user["id"], c, g)[name], i)
                         st.rerun()
-            st.caption(T("pay_real") if payments.enabled() else T("pay_demo"))
+            pay_caption()
     st.markdown(f"<p class='motiv'>{T(c + '_m')}</p>", unsafe_allow_html=True)
 
 
@@ -1107,6 +1121,30 @@ def track_form():
                     st.success(T("saved"))
 
 
+def order_name(o):
+    it = o["item"]
+    if o["kind"] == "plan":
+        return T("plan_h")
+    if o["kind"] == "game":
+        t = it.get("title", "")
+        return next((T("g_types")[k] for k, v in D["ar"]["g_types"].items() if v == t), t)
+    return it.get("name", "")
+
+
+def my_purchases():
+    rows = db.my_orders(ss.user["id"])
+    if not rows:
+        return
+    with st.expander(T("po_h"), icon=":material/receipt_long:"):
+        st.caption(T("po_p"))
+        for o in rows:
+            a, b = st.columns([3, 1.4], vertical_alignment="center")
+            a.markdown(f"**{esc(order_name(o))}** · {money(o['amount'])} · {num(o['created_at'].strftime('%Y-%m-%d'))}")
+            b.markdown(T("po_st")[o["status"]] + ("" if o["mode"] in ("live", None) else " · " + T("po_trial")))
+        if any(o["status"] == "pending" for o in rows) and payments.enabled():
+            st.button(T("pay_check"), icon=":material/refresh:", on_click=recheck, key="po_check")
+
+
 def page_account():
     if not ss.user:
         l, r = st.columns(2, gap="large")
@@ -1202,6 +1240,7 @@ def page_account():
     st.write(T("welcome_t" if is_staff(u) else "welcome_s"))
     if u["role"] == "student":
         track_form()
+        my_purchases()
     else:
         st.button(T("pages")["tdash"], icon=":material/dashboard:", on_click=go, args=("tdash",), type="primary")
     if db.can_claim_owner(u):
@@ -1391,20 +1430,58 @@ def team_panel(u):
                 st.error(T("fp_none"))
 
 
+def settle_by_hand(actor, txn, action):
+    ss.flash.append(("✅", T("saved")) if db.resolve_order(actor, txn, action) else ("⚠️", T("so_cant")))
+
+
+def check_all_orders():
+    for o in db.orders_to_check(payments.mode(), wait=5, limit=10):
+        payments.check(o)
+
+
+def sales_panel(u):
+    """Owner only: what was paid and not opened, and what is still waiting."""
+    m = payments.mode()
+    (st.success if m == "live" else st.warning)(T("so_mode")[m], icon=":material/credit_card:")
+    rows = db.owner_orders(u["id"])
+    review, waiting = [o for o in rows if o["status"] != "pending"], [o for o in rows if o["status"] == "pending"]
+    st.subheader(F("so_review", n=num(len(review))))
+    st.caption(T("so_review_p"))
+    for o in review:
+        with st.container(border=True):
+            st.markdown(f"**{esc(order_name(o))}** · {money(o['amount'])} · {esc(o['email'])} · {num(o['created_at'].strftime('%Y-%m-%d'))}  \n"
+                        f"{T('so_why').get(o['note'], T('so_why')['old'])}  \nSkipCash: `{esc(o['payment_id'] or '-')}`")
+            a, b = st.columns(2)
+            if o["note"] not in ("duplicate", "missing"):
+                with a:
+                    confirm(T("so_give"), f"so_g{o['id']}", settle_by_hand, (u["id"], o["txn"], "deliver"), ask="cf_give", width="stretch")
+            with b:
+                confirm(T("so_back"), f"so_r{o['id']}", settle_by_hand, (u["id"], o["txn"], "refund"), ask="cf_back", width="stretch")
+    st.subheader(F("so_wait", n=num(len(waiting))))
+    if waiting:
+        st.dataframe(pd.DataFrame([{T("d_title"): order_name(o), T("f_total"): o["amount"], T("l_mail"): o["email"],
+                                    T("f_date"): o["created_at"], "SkipCash": o["payment_id"] or "-"} for o in waiting]), hide_index=True)
+        st.button(T("so_check"), icon=":material/refresh:", on_click=check_all_orders, disabled=not payments.enabled(), key="so_check")
+
+
 def page_teacher():
     u = ss.user
     st.title(f":material/dashboard: {T('dash')}")
-    n, income, studs = db.purchase_stats()
+    s = db.sales_stats()
     m = st.columns(3)
-    m[0].metric(T("d_n_tests"), num(n))
+    m[0].metric(T("d_n_tests"), num(s["sales"]))
     if u["role"] == "owner" or not db.has_owner():
-        m[1].metric(T("d_income"), money(income))
-    m[2].metric(T("d_students"), num(studs))
+        m[1].metric(T("d_income"), money(s["income"]))
+    m[2].metric(T("d_students"), num(s["students"]))
+    if s["trial"]:
+        st.caption(F("d_trial", n=num(s["trial"])))
     names = [T("d_book"), T("d_live"), T("d_games"), T("d_up"), T("d_files"), T("d_reviews")]
-    tb, tl, tg, tu, tf, tr, *team = st.tabs(names + ([T("d_team")] if u["role"] == "owner" else []))
+    tb, tl, tg, tu, tf, tr, *team = st.tabs(names + ([T("d_team"), T("so_h")] if u["role"] == "owner" else []))
     if team:
         with team[0]:
             team_panel(u)
+        with team[1]:
+            sales_panel(u)
     with tr:
         rows = db.list_reviews()
         if not rows:
