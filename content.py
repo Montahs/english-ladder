@@ -544,3 +544,21 @@ D["en"].update({
  "bk_old": "Show past bookings ({n})", "bk_new": "New booking requests waiting for you: {n}",
  "bk_clash": "Requests marked ⚠️ overlap a confirmed lesson.",
 })
+
+# ---------- say only what is true today: files come from the teacher, games and tests are general English at the grade's level ----------
+D["ar"].update({
+ "hero_pts": ["ألعاب واختبارات إنجليزية بمستوى صفّك، وملازم يضيفها المعلم", D["ar"]["hero_pts"][1], D["ar"]["hero_pts"][2]],
+ "goals_h": "ابدأ من صفّك أو من هدفك",
+ "goals_p": "اختر مدرستك القطرية أو الفلسطينية وصفّك لتجد ألعابًا واختبارات بمستواك وما يرفعه المعلم من ملازم، أو اختر المحادثة إذا كان هدفك أن تتكلم بطلاقة.",
+ "qa_p": "اختر صفّك لتجد ما رفعه المعلم من ملازم وكراسات ومراجعات، وألعابًا واختبارات إنجليزية عامة بمستوى الصف.",
+ "ps_p": "اختر صفّك من الأول حتى التوجيهي لتجد ما رفعه المعلم من ملازم وكراسات ومراجعات، وألعابًا واختبارات إنجليزية عامة بمستوى الصف.",
+ "plan_p_gen": "كل ألعاب المحادثة في المستويات الخمسة لمدة ٣٠ يومًا.",
+})
+D["en"].update({
+ "hero_pts": ["English games and tests at your grade's level, plus notes added by the teacher", D["en"]["hero_pts"][1], D["en"]["hero_pts"][2]],
+ "goals_h": "Start from your grade or your goal",
+ "goals_p": "Pick a Qatari or Palestinian school and your grade for games and tests at your level and the notes the teacher uploads, or choose conversation if your goal is to speak fluently.",
+ "qa_p": "Choose your grade to find the notes, workbooks and revision sheets the teacher uploaded, and general English games and tests at the grade's level.",
+ "ps_p": "Choose your grade, from Grade 1 to Tawjihi, to find the notes, workbooks and revision sheets the teacher uploaded, and general English games and tests at the grade's level.",
+ "plan_p_gen": "Every conversation game, in all five levels, for 30 days.",
+})

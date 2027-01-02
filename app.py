@@ -408,7 +408,7 @@ def plan_card():
             a.markdown(f"**:material/workspace_premium: {T('plan_h')}**  \n{F('plan_on', d=num(until.strftime('%Y-%m-%d')))}")
             b.button(F("plan_renew", p=money(PLAN_PRICE)), on_click=buy_plan, disabled=not can_buy(), width="stretch", key="plan_renew")
         else:
-            a.markdown(f"**:material/workspace_premium: {T('plan_h')}**  \n{T('plan_p')}")
+            a.markdown(f"**:material/workspace_premium: {T('plan_h')}**  \n{T('plan_p_gen' if ss.user.get('track') == 'gen' else 'plan_p')}")
             b.button(F("plan_buy", p=money(PLAN_PRICE)), on_click=buy_plan, disabled=not can_buy(), type="primary", width="stretch", key="plan_buy")
 
 
